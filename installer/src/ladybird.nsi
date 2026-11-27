@@ -1,0 +1,78 @@
+; Ladybird Windows installer (NSIS 3)
+; Supports DEFAULT install dir + CUSTOM path selection via MUI directory page.
+; Built with: makensis.exe /DAPP_VERSION=x.y.z ladybird.nsi
+
+!include "MUI2.nsh"
+!include "x64.nsh"
+
+; ---------------- Metadata ----------------
+Name "Ladybird Browser"
+!ifndef APP_VERSION
+  !define APP_VERSION "1.0.0"
+!endif
+!define APP_NAME "Ladybird"
+!define APP_EXE "Ladybird.exe"
+!define REG_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Ladybird"
+
+OutFile "..\out\Ladybird-${APP_VERSION}-x64-setup.exe"
+
+; ---------------- Default install dir + remember custom path ----------------
+; Default: C:\Program Files\Ladybird (64-bit). User can change it in the wizard.
+InstallDir "$PROGRAMFILES64\Ladybird"
+; If installed before, remember the custom path the user chose.
+InstallDirRegKey HKLM "${REG_KEY}" "InstallLocation"
+RequestExecutionLevel admin
+SetCompressor /SOLID lzma
+
+; ---------------- Interface ----------------
+!define MUI_ABORTWARNING
+!define MUI_ICON "..\assets\ladybird.ico"
+!define MUI_UNICON "..\assets\ladybird.ico"
+!insertmacro MUI_PAGE_WELCOME
+!insertmacro MUI_PAGE_LICENSE "..\assets\LICENSE.txt"
+!insertmacro MUI_PAGE_DIRECTORY      ; <-- custom install path page
+!insertmacro MUI_PAGE_INSTFILES
+!insertmacro MUI_PAGE_FINISH
+
+!insertmacro MUI_UNPAGE_CONFIRM
+!insertmacro MUI_UNPAGE_INSTFILES
+
+!insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "SimpChinese"
+
+; ---------------- Install ----------------
+Section "Ladybird" SEC_MAIN
+    SetOutPath "$INSTDIR"
+    ; Payload = Ladybird.exe + Qt/vcpkg DLLs + share resources
+    File /r "..\payload\*.*"
+
+    ; Write uninstall info (records InstallLocation so custom path is remembered)
+    WriteRegStr HKLM "${REG_KEY}" "DisplayName" "Ladybird Browser"
+    WriteRegStr HKLM "${REG_KEY}" "DisplayVersion" "${APP_VERSION}"
+    WriteRegStr HKLM "${REG_KEY}" "Publisher" "Ladybird Browser"
+    WriteRegStr HKLM "${REG_KEY}" "InstallLocation" "$INSTDIR"
+    WriteRegStr HKLM "${REG_KEY}" "UninstallString" "$INSTDIR\Uninstall.exe"
+    WriteRegStr HKLM "${REG_KEY}" "QuietUninstallString" '"$INSTDIR\Uninstall.exe" /S'
+    WriteRegDWORD HKLM "${REG_KEY}" "NoModify" 1
+    WriteRegDWORD HKLM "${REG_KEY}" "NoRepair" 1
+
+    ; Start Menu shortcuts
+    CreateDirectory "$SMPROGRAMS\Ladybird"
+    CreateShortcut "$SMPROGRAMS\Ladybird\Ladybird.lnk" "$INSTDIR\${APP_EXE}"
+    CreateShortcut "$SMPROGRAMS\Ladybird\Uninstall Ladybird.lnk" "$INSTDIR\Uninstall.exe"
+    ; Desktop shortcut
+    CreateShortcut "$DESKTOP\Ladybird.lnk" "$INSTDIR\${APP_EXE}"
+
+    WriteUninstaller "$INSTDIR\Uninstall.exe"
+SectionEnd
+
+; ---------------- Uninstall ----------------
+Section "Uninstall"
+    Delete "$INSTDIR\Uninstall.exe"
+    RMDir /r "$INSTDIR"
+    Delete "$SMPROGRAMS\Ladybird\Ladybird.lnk"
+    Delete "$SMPROGRAMS\Ladybird\Uninstall Ladybird.lnk"
+    RMDir "$SMPROGRAMS\Ladybird"
+    Delete "$DESKTOP\Ladybird.lnk"
+    DeleteRegKey HKLM "${REG_KEY}"
+SectionEnd
