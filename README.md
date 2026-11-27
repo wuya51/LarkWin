@@ -116,7 +116,32 @@ bash ./apply-zh.sh --repo ../ladybird
 
 按官方流程配置并构建。**注意：因为新增了资源文件，CMake 需要重新配置**（如果之前配置过，删掉 build 目录重新 configure 最省事）。构建完成后打开「设置」，就能看到「界面语言」下拉框。
 
-> Windows 原生构建目前是 experimental，官方主推 WSL2。原生 EXE/MSI 打包尚未提供，本仓库只负责源码层面的汉化 overlay。
+> Windows 原生构建目前是 experimental，官方主推 WSL2。本仓库同时提供 NSIS/WiX 安装包脚本（`installer/`），可把构建产物打包成带自定义安装路径的 EXE/MSI。
+
+---
+
+## Windows 原生安装包（EXE / MSI）
+
+构建出真实的 `Ladybird.exe` 后，可用本地 `installer/package.ps1` 一键打包：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\installer\package.ps1 `
+  -Version 1.0.0 `
+  -BuildDir "E:\ladybird\repo\Build\release\bin"
+```
+
+输出：
+
+- `installer\out\Ladybird-1.0.0-x64-setup.exe`（NSIS）
+- `installer\out\Ladybird-1.0.0-x64.msi`（WiX）
+
+两套安装包都支持：
+
+- 默认安装目录 `C:\Program Files\Ladybird`
+- 安装向导中选择自定义路径（如 `D:\Apps\Ladybird`）
+- 开始菜单 / 桌面快捷方式、卸载程序、注册表卸载信息
+
+> 打包脚本已用占位文件验证可编译；真实安装包需等原生构建成功。Windows 原生构建为 experimental，官方主推 WSL2。
 
 ---
 
@@ -193,7 +218,7 @@ bash ./apply-zh.sh --repo ../ladybird
 ## 已知限制
 
 - 仅汉化设置页，不含 Qt 原生界面层与其他 about 页面。
-- Windows 原生 MSI/EXE 安装包尚未提供（官方 Windows 支持为 experimental）。
+- Windows 原生 MSI/EXE 依赖官方 experimental 原生构建；安装包脚本已准备好，但真实产物的可用性取决于上游构建是否成功。
 - 上游大版本更新可能需要人工微调锚点，脚本会明确提示而不是静默失败。
 
 ---
