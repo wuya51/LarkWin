@@ -1,0 +1,116 @@
+diff --git a/Libraries/LibWebView/Settings.cpp b/Libraries/LibWebView/Settings.cpp
+index c8f3d10d..714ab039 100644
+--- a/Libraries/LibWebView/Settings.cpp
++++ b/Libraries/LibWebView/Settings.cpp
+@@ -30,6 +30,7 @@ static constexpr auto NEW_TAB_PAGE_URL_KEY = "newTabPageURL"sv;
+ static constexpr auto RESTORE_PREVIOUS_SESSION_KEY = "restorePreviousSession"sv;
+ 
+ static constexpr auto LANGUAGES_KEY = "languages"sv;
++static constexpr auto UI_LANGUAGE_KEY = "uiLanguage"sv;
+ static constexpr auto TRANSLATION_PREFERS_HIGHER_QUALITY_KEY = "translationPrefersHigherQuality"sv;
+ 
+ static constexpr auto APPEARANCE_KEY = "appearance"sv;
+@@ -475,6 +476,12 @@ void Settings::load_from_json(JsonValue const& json_value)
+     if (auto languages = json.get(LANGUAGES_KEY); languages.has_value())
+         m_languages = parse_json_languages(*languages);
+ 
++    if (auto ui_language = json.get_string(UI_LANGUAGE_KEY); ui_language.has_value()) {
++        auto value = ui_language.release_value();
++        if (value == "auto" || value == "en" || value == "zh-CN")
++            m_ui_language = move(value);
++    }
++
+     m_translation_prefers_higher_quality = json.get_bool(TRANSLATION_PREFERS_HIGHER_QUALITY_KEY).value_or(false);
+ 
+     if (auto appearance = json.get(APPEARANCE_KEY); appearance.has_value())
+@@ -655,6 +662,7 @@ void Settings::replace_with_json(JsonValue const& json, PersistChange persist_ch
+     auto new_tab_page_url_changed = changed(NEW_TAB_PAGE_URL_KEY);
+     auto restore_previous_session_changed = changed(RESTORE_PREVIOUS_SESSION_KEY);
+     auto languages_changed = changed(LANGUAGES_KEY);
++    auto ui_language_changed = changed(UI_LANGUAGE_KEY);
+     auto appearance_changed = changed(APPEARANCE_KEY);
+     auto content_settings_changed = changed(CONTENT_SETTINGS_KEY);
+     auto tab_settings_changed = changed(TAB_SETTINGS_KEY);
+@@ -680,6 +688,8 @@ void Settings::replace_with_json(JsonValue const& json, PersistChange persist_ch
+             observer.restore_previous_session_changed();
+         if (languages_changed)
+             observer.languages_changed();
++        if (ui_language_changed)
++            observer.ui_language_changed();
+         if (appearance_changed)
+             observer.appearance_changed();
+         if (content_settings_changed)
+@@ -862,6 +872,7 @@ JsonValue Settings::serialize_json() const
+     for (auto const& language : m_languages)
+         languages.must_append(language);
+     settings.set(LANGUAGES_KEY, move(languages));
++    settings.set(UI_LANGUAGE_KEY, m_ui_language);
+     settings.set(TRANSLATION_PREFERS_HIGHER_QUALITY_KEY, m_translation_prefers_higher_quality);
+ 
+     JsonObject appearance;
+@@ -1144,6 +1155,17 @@ void Settings::set_languages(Vector<String> languages)
+         observer.languages_changed();
+ }
+ 
++void Settings::set_ui_language(String ui_language)
++{
++    if (ui_language != "auto" && ui_language != "en" && ui_language != "zh-CN")
++        return;
++    m_ui_language = move(ui_language);
++    persist_settings();
++
++    for (auto& observer : m_observers)
++        observer.ui_language_changed();
++}
++
+ void Settings::set_translation_prefers_higher_quality(bool translation_prefers_higher_quality)
+ {
+     m_translation_prefers_higher_quality = translation_prefers_higher_quality;
+diff --git a/Libraries/LibWebView/Settings.h b/Libraries/LibWebView/Settings.h
+index d58b3f41..b193701a 100644
+--- a/Libraries/LibWebView/Settings.h
++++ b/Libraries/LibWebView/Settings.h
+@@ -201,6 +201,7 @@ public:
+     virtual void new_tab_page_url_changed() { }
+     virtual void restore_previous_session_changed() { }
+     virtual void languages_changed() { }
++    virtual void ui_language_changed() { }
+     virtual void appearance_changed() { }
+     virtual void content_settings_changed() { }
+     virtual void tab_settings_changed() { }
+@@ -228,6 +229,8 @@ struct WEBVIEW_API SettingsData {
+     URL::URL m_new_tab_page_url;
+     bool m_restore_previous_session { false };
+     Vector<String> m_languages;
++    // 界面语言: "auto" 跟随系统, "en" 英文, "zh-CN" 简体中文
++    String m_ui_language { "auto" };
+     bool m_translation_prefers_higher_quality { false };
+ 
+     Appearance m_appearance;
+@@ -304,6 +307,9 @@ public:
+     Vector<String> const& languages() const { return m_languages; }
+     void set_languages(Vector<String>);
+ 
++    String const& ui_language() const { return m_ui_language; }
++    void set_ui_language(String);
++
+     // Whether pages are translated with the platform's higher-quality models, rather than its faster ones.
+     bool translation_prefers_higher_quality() const { return m_translation_prefers_higher_quality; }
+     void set_translation_prefers_higher_quality(bool);
+diff --git a/Libraries/LibWebView/WebUI/SettingsUI.cpp b/Libraries/LibWebView/WebUI/SettingsUI.cpp
+index e019de82..3dc76dff 100644
+--- a/Libraries/LibWebView/WebUI/SettingsUI.cpp
++++ b/Libraries/LibWebView/WebUI/SettingsUI.cpp
+@@ -153,6 +153,12 @@ void SettingsUI::register_interfaces()
+     register_interface("setLanguages"sv, [this](auto const& data) {
+         set_languages(data);
+     });
++    register_interface("setUILanguage"sv, [this](auto const& data) {
++        // 前端发送 { language: "auto" | "en" | "zh-CN" }
++        auto language = data.as_object().get_string("language"sv);
++        if (language.has_value())
++            Application::settings().set_ui_language(language.release_value());
++    });
+     register_interface("resetHostSetting"sv, [this](auto const& data) {
+         reset_host_setting(data);
+     });
