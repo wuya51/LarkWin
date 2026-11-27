@@ -1,0 +1,8 @@
+# 所有文本文件在仓库中统一用 LF 存储，避免 Windows 的 CRLF 破坏 shell 脚本和 patch
+* text=auto eol=lf
+
+# 二进制文件不做转换
+*.png binary
+*.jpg binary
+*.gif binary
+*.ico binary
