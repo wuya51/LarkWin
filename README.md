@@ -2,6 +2,8 @@
 
 给 [Ladybird Browser](https://github.com/LadybirdBrowser/ladybird) 的 Windows 原生构建加上**单包内置的中英双语界面**，并提供一条**可复现**的流水线：自动注入汉化 → 自动准备构建环境 → 编译 → 打包成**精简**的 MSI / EXE 安装包（可自定义安装路径）。
 
+> 本项目的原生 Windows 构建由 [WorkBuddy](https://www.workbuddy.cn) 协助完成。
+
 - **下载安装包的人**：直接双击安装即可，不需要任何 `*.ps1`，也不需要装构建环境。
 - **clone 仓库自己构建的人**：用仓库里的 `*.ps1` 一键复现，脚本会自动检测并补齐构建工具。
 
