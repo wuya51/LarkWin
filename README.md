@@ -27,8 +27,9 @@
 ```
 ladybird-zh/                       ← 本仓库（Windows 汉化 + 构建 + 打包）
 ├── README.md
+├── overlay-manifest.json           ← 唯一数据源：上游基线 commit + 补丁清单 + 锚点规则 + 资源映射
 ├── LICENSE                        ← BSD-2-Clause（与 Ladybird 一致）
-├── apply-zh.ps1                    ← 幂等注入 / 撤销汉化（Windows）
+├── apply-zh.ps1                    ← 幂等注入 / 撤销汉化（读 manifest，Windows）
 ├── assets/                        ← 汉化数据（中文只在这里）
 │   ├── QtI18n.h                   ← Qt 原生界面中英字典 + 运行时翻译器（生成物）
 │   ├── i18n.js                    ← WebUI 翻译引擎（英文原文为 key，可无损还原）
@@ -39,14 +40,17 @@ ladybird-zh/                       ← 本仓库（Windows 汉化 + 构建 + 打
 │   ├── backend-i18n.patch         ← C++ 后端：uiLanguage 设置持久化与观察者
 │   ├── cmake-resources.patch      ← CMake：注册新增资源 + locales 子目录
 │   ├── qt-runtime-i18n.patch       ← Qt 渲染点挂翻译钩子 + 语言变化刷新（源码保持英文）
-│   ├── page-card-click-win.patch  ← Windows 恢复卡片按钮可点击修复
-│   └── zh-info-page.patch         ← 设置页「高级」下的汉化信息页（英文原文）
+│   └── page-card-click-win.patch  ← Windows 恢复卡片按钮可点击修复
 ├── snippets/
 │   ├── language-select.html       ← 语言下拉框 HTML 片段
-│   └── script-tags.html           ← i18n 脚本引入片段
+│   ├── script-tags.html           ← i18n 脚本引入片段
+│   ├── zh-info-tab-button.html    ← 汉化信息页 tab 按钮
+│   └── zh-info-tab-panel.html     ← 汉化信息页面板
 ├── windows/                       ← Windows 原生构建 + 复现工具链
 │   ├── bootstrap-tools.ps1        ← 环境自举：检测缺失工具并从官网自动安装
 │   ├── build-windows.ps1          ← 一键构建 + 打包入口（自动调用自举脚本）
+│   ├── overlay.py                 ← 上游更新伴侣：影响体检 / 验证 / 单补丁重生 / 基线推进
+│   ├── check-upstream.ps1         ← 一键影响体检（月度更新第一件事）
 │   ├── apply_build_fixes.py       ← 幂等注入 overlay ports + vcpkg 工具链修复
 │   ├── fix-subsystem.ps1           ← exe 子系统 Console → GUI（消除黑色控制台窗口）
 │   ├── add-pe-resources.py         ← 给 exe 注入图标与 VERSIONINFO（作者 / 版本）
@@ -86,8 +90,11 @@ ladybird-zh/                       ← 本仓库（Windows 汉化 + 构建 + 打
 
 ```powershell
 git clone https://github.com/LadybirdBrowser/ladybird.git repo
+git -C repo checkout 830fbef69775299be78de87a2fe9dc99faed0442
 git clone https://github.com/wuya51/ladybird.git ladybird-zh
 ```
+
+> 第二行的 commit 来自 `overlay-manifest.json` 的 `upstream.base_commit`，是本套补丁最后一次验证通过的上游版本，**checkout 到它可保证 100% 复现**。直接拉最新上游可能套不上补丁——想跟进新版本请走下面的[月度流程](#跟随上游更新月度流程)，体检报告会告诉你要改哪几处。
 
 推荐把两个仓库放在同级目录（脚本默认就找同级的 `repo`）：
 
@@ -174,23 +181,78 @@ LZMA solid 压缩后安装包约 **60–100 MB**，与主流浏览器同量级�
 
 ---
 
-## 跟随上游更新
+## 跟随上游更新（月度流程）
+
+上游 [LadybirdBrowser/ladybird](https://github.com/LadybirdBrowser/ladybird) 每天都在变，本仓库按月跟进。设计目标是**最小改动**：**不承诺"零改动"**——上游大版本重构时必然会动，工具的价值是让每次更新**只改真正被碰到的少数几处**，其余全部不用动。
+
+### 为什么能做到
+
+| 类别 | 上游更新时的表现 |
+| --- | --- |
+| `assets/` `snippets/` `installer/` `windows/` | 本仓库自有文件，上游怎么改都不受影响 |
+| `overlay-manifest.json` 的 `injections` | 按结构特征锚点注入，上游改文案 / 加行不会失效 |
+| `patches/*.patch` | 只有上游改到**该补丁**的上下文时才需要重做 |
+| `overlay-manifest.json` 的 `upstream.base_commit` | 每次跟进只推进一行 |
+
+所有触点集中在 `overlay-manifest.json` **一个文件**里（当前 15 个上游路径），`apply-zh.ps1` 与 `windows/overlay.py` 都读它，不存在第二份清单，也不会出现"脚本里写死一份、文档里又写一份"的漂移。
+
+### 标准流程
 
 ```powershell
-# 1. 撤销汉化，让官方源码恢复干净
+# 0. 撤销汉化，让官方源码恢复干净
 powershell -ExecutionPolicy Bypass -File .\apply-zh.ps1 -Repo ..\repo -Revert
 
-# 2. 拉取上游
-git -C ..\repo pull
+# 1. 拉取上游 / checkout 到本次要跟进的月度版本
+git -C ..\repo fetch origin
+git -C ..\repo checkout <新的上游 commit 或 tag>
 
-# 3. 重新注入汉化
+# 2. 体检：这次更新到底要改哪几处（只读，不改源码）
+powershell -ExecutionPolicy Bypass -File .\windows\check-upstream.ps1 -Fetch -ShowDiff
+```
+
+报告分三档：
+
+- **SAFE** —— 没碰到任何触点 → 本次无需改动汉化层；
+- **COMPATIBLE** —— 碰到了但补丁仍能套用、锚点仍在 → 本次无需改动汉化层；
+- **REVIEW** —— 改动面收敛到少数几处，逐项列出具体补丁 / 锚点与上游 diff（大版本更新时的常态）。
+
+```powershell
+# 3. 只处理报告点名的项
+#    补丁类：在新上游源码上手工重做该处改动后，只重生成这一个补丁
+python .\windows\overlay.py regen backend-i18n.patch -y
+#    注入类：只改 overlay-manifest.json 里对应那一条 anchor_lines，脚本一行不用动
+
+# 4. 重新注入 + 只读体检
 powershell -ExecutionPolicy Bypass -File .\apply-zh.ps1 -Repo ..\repo
+powershell -ExecutionPolicy Bypass -File .\windows\check-upstream.ps1 -Action verify
 
-# 4. 重新构建 + 打包
+# 5. 体检通过后才允许推进基线，并把 manifest 一起提交
+python .\windows\overlay.py sync --target HEAD
+
+# 6. 重新构建 + 打包
 powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.1
 ```
 
-`apply-zh.ps1` 幂等：重复运行不会重复注入；补丁使用 `git apply` 按上下文匹配（允许行号偏移），上游小幅改动通常能自动套用，锚点缺失时会明确报错而不是静默失败。
+### 其它常用命令
+
+```powershell
+python .\windows\overlay.py touchpoints    # 列出全部触点
+python .\windows\overlay.py check --base <旧commit> --target <新commit>   # 复盘任意历史区间
+python .\windows\overlay.py check --target HEAD~100                        # 模拟"上游跨度很大"时的报告
+```
+
+`apply-zh.ps1` 幂等：先清除所有 `LADYBIRD_ZH_I18N_BEGIN/END` 块再注入，重复运行不会重复代码；锚点必须**唯一命中**才注入，否则明确报错并提示改 manifest 里那一条规则，绝不静默失败。补丁用普通 `git apply` 按上下文匹配（允许行号偏移），对上游无关区域的改动更宽容。
+
+### 首次 clone 想 100% 复现
+
+`overlay-manifest.json` 的 `upstream.base_commit` 记录了本套补丁 / 锚点最后一次验证通过的上游版本。clone 上游后先 checkout 到它，补丁一定套得上：
+
+```powershell
+git clone https://github.com/LadybirdBrowser/ladybird.git repo
+git -C repo checkout 830fbef69775299be78de87a2fe9dc99faed0442
+```
+
+想跟进更新版本就按上面的月度流程走，体检报告会告诉你还差哪几处。
 
 ---
 

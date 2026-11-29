@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "_readme": "汉化层唯一数据源。上游更新时只改本文件里受影响的那一条规则，不要去改脚本逻辑。apply-zh.ps1 与 windows/overlay.py 都读它。",
+
+  "upstream": {
+    "repository": "https://github.com/LadybirdBrowser/ladybird.git",
+    "branch": "master",
+    "base_commit": "830fbef69775299be78de87a2fe9dc99faed0442",
+    "base_commit_date": "2026-11-26",
+    "verified_overlay_version": "1.0.0",
+    "_note": "base_commit 是本套补丁/锚点最后一次验证通过的上游 commit。clone 自建时先 checkout 到它可 100% 复现；月度更新后用 overlay.py sync 推进。"
+  },
+
+  "marker": {
+    "begin": "<!-- LADYBIRD_ZH_I18N_BEGIN -->",
+    "end": "<!-- LADYBIRD_ZH_I18N_END -->",
+    "_note": "所有注入块都包在这对注释里；apply 前统一清除所有旧块，因此脚本幂等。"
+  },
+
+  "assets": [
+    { "src": "assets/i18n.js",          "dst": "Base/res/ladybird/about-pages/settings/i18n.js" },
+    { "src": "assets/ui-language.js",   "dst": "Base/res/ladybird/about-pages/settings/ui-language.js" },
+    { "src": "assets/locales/zh-CN.js", "dst": "Base/res/ladybird/about-pages/settings/locales/zh-CN.js" },
+    { "src": "assets/QtI18n.h",         "dst": "UI/Qt/QtI18n.h" }
+  ],
+
+  "injections": [
+    {
+      "id": "language-select",
+      "file": "Base/res/ladybird/about-pages/settings.html",
+      "mode": "insert_before_lines",
+      "anchor_lines": [
+        "<div class=\"card-group inline-container\">",
+        "id=\"color-theme-title\""
+      ],
+      "snippet": "snippets/language-select.html",
+      "_note": "连续两行各自包含上述子串 → 在第一行之前插入。锚点只取结构特征，不看缩进/文案，上游改文案不会失效。"
+    },
+    {
+      "id": "i18n-scripts",
+      "file": "Base/res/ladybird/about-pages/settings.html",
+      "mode": "insert_before_line",
+      "anchor_lines": [ "resource://ladybird/about-pages/settings/advanced.js" ],
+      "snippet": "snippets/script-tags.html"
+    },
+    {
+      "id": "zh-info-tab-button",
+      "file": "Base/res/ladybird/about-pages/settings.html",
+      "mode": "insert_after_line",
+      "anchor_lines": [ "id=\"tab-button-advanced\"" ],
+      "snippet": "snippets/zh-info-tab-button.html"
+    },
+    {
+      "id": "zh-info-tab-panel",
+      "file": "Base/res/ladybird/about-pages/settings.html",
+      "mode": "insert_before_line",
+      "anchor_lines": [ "</main>" ],
+      "snippet": "snippets/zh-info-tab-panel.html",
+      "_note": "原为 zh-info-page.patch 的行号补丁；改为锚点注入后，settings.html 完全由锚点驱动，上游改 HTML 其它位置不再冲突。"
+    }
+  ],
+
+  "patches": [
+    {
+      "file": "patches/backend-i18n.patch",
+      "reason": "uiLanguage 设置持久化、观察者与 WebUI 接口"
+    },
+    {
+      "file": "patches/cmake-resources.patch",
+      "reason": "CMake 注册新增资源与 locales 子目录（纯插入）"
+    },
+    {
+      "file": "patches/qt-runtime-i18n.patch",
+      "reason": "Qt 渲染点挂翻译钩子 + 语言变化刷新（源码保持英文）"
+    },
+    {
+      "file": "patches/page-card-click-win.patch",
+      "reason": "Windows 恢复卡片按钮可点击修复"
+    }
+  ],
+
+  "extra_watch": [
+    {
+      "id": "vcpkg-overlay-ports",
+      "paths": [ "Meta/CMake/vcpkg/overlay-ports", "vcpkg-configuration.json" ],
+      "owner": "windows/apply_build_fixes.py",
+      "_note": "这里是复制文件 + 标记注入，不改上游源码行，风险低；仅当上游重构 vcpkg 目录约定时才需跟进。"
+    }
+  ]
+}

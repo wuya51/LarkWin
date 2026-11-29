@@ -140,10 +140,59 @@ Section "Uninstall"
     DeleteRegValue HKLM "Software\Ladybird" "UILanguage"
 SectionEnd
 
+; ---------------- Delete-then-install ----------------
+; Every release removes the previous installation BEFORE copying any new file.
+; This is deliberate: an old Ladybird.exe left next to a new one (or an MSI
+; file-cache upgrade) is the classic cause of "double-click does nothing".
+; Runs in .onInit so silent installs are covered too. User data lives in
+; %LOCALAPPDATA%\Ladybird and is never touched here.
+Function RemovePreviousInstall
+    Push $R0
+    Push $R1
+
+    ; Resolve the previous install directory (custom paths are remembered).
+    ReadRegStr $R0 HKLM "${REG_KEY}" "InstallLocation"
+    ${If} $R0 == ""
+        StrCpy $R0 "$PROGRAMFILES64\Ladybird"
+    ${EndIf}
+
+    ; 1) Prefer the previous uninstaller: it also clears old shortcuts/registry.
+    IfFileExists "$R0\Uninstall.exe" have_uninstaller no_uninstaller
+  have_uninstaller:
+    ; _?= keeps the uninstaller in place so ExecWait can actually wait for it.
+    ExecWait '"$R0\Uninstall.exe" /S _?=$R0' $R1
+    Delete "$R0\Uninstall.exe"
+    RMDir "$R0"
+  no_uninstaller:
+
+    ; 2) Wipe whatever is left of the old program directory, but only when it
+    ;    really looks like a Ladybird install (never an unrelated directory).
+    IfFileExists "$R0\bin" wipe
+    IfFileExists "$R0\Uninstall.exe" wipe
+    IfFileExists "$R0\Ladybird.exe" wipe
+    Goto no_wipe
+  wipe:
+    RMDir /r "$R0"
+  no_wipe:
+
+    ; 3) Drop stale shortcuts / uninstall records from partial removals.
+    Delete "$SMPROGRAMS\Ladybird\Ladybird.lnk"
+    Delete "$SMPROGRAMS\Ladybird\Uninstall Ladybird.lnk"
+    RMDir "$SMPROGRAMS\Ladybird"
+    Delete "$DESKTOP\Ladybird.lnk"
+    DeleteRegKey HKLM "${REG_KEY}"
+
+    Pop $R1
+    Pop $R0
+FunctionEnd
+
 ; ---------------- Init: language dialog + grey-out logic ----------------
 ; Kept AFTER the MUI_LANGUAGE / Section declarations because NSIS resolves
 ; ${MUI_LANGDLL_*} and ${SEC_VC} at compile time, in source order.
 Function .onInit
+    ; Upgrade policy: delete the old build first, then install this one.
+    Call RemovePreviousInstall
+
     ; No remembered choice yet -> default to Simplified Chinese.
     StrCpy $LANGUAGE ${LANG_ZH}
     !insertmacro MUI_LANGDLL_DISPLAY

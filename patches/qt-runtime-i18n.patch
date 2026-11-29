@@ -1,5 +1,5 @@
 diff --git a/UI/Qt/Application.cpp b/UI/Qt/Application.cpp
-index e1497593..6c5392e1 100644
+index e1497593..40860695 100644
 --- a/UI/Qt/Application.cpp
 +++ b/UI/Qt/Application.cpp
 @@ -25,6 +25,7 @@
@@ -43,7 +43,7 @@ index e1497593..6c5392e1 100644
  #if !defined(Q_OS_MACOS) && !defined(Q_OS_WIN)
  // Orca 49.7 removed support for the ~/.local/share/orca/orca-scripts/ directory as a means to directly load custom
  // user/app-supplied scripts. We still deliver our custom script there — but to make it work, we plumb into the means
-@@ -1289,6 +1309,18 @@ void Application::create_platform_actions()
+@@ -1289,6 +1309,24 @@ void Application::create_platform_actions()
  #ifndef LADYBIRD_HUB_IN_OWN_PROCESS
      auto& hub = WebView::Application::the();
  
@@ -57,18 +57,25 @@ index e1497593..6c5392e1 100644
 +        web_view_settings.set_ui_language(ak_string_from_qstring(installer_language));
 +    }
 +    QtI18n::the().set_from_ui_language(web_view_settings.ui_language().bytes_as_string_view());
++    // Settings exists at this point (WebView::Application::initialize() created
++    // it before create_platform_actions() runs). Creating the observer any
++    // earlier (e.g. will_create_event_loop) trips VERIFY(m_ptr) in
++    // SettingsObserver's default constructor and crashes on startup.
++    if (!s_qt_ui_language_observer)
++        s_qt_ui_language_observer = make<QtUILanguageObserver>();
 +    // LADYBIRD_ZH_I18N_END
 +
      m_settings = make<WebView::Settings>(WebView::Settings::create_from_json(WebView::Application::settings().serialize_json()));
      m_profile_is_temporary = WebView::Application::profile().is_temporary();
      create_session_store(WebView::Application::profile().paths().data, hub.persists_sessions());
-@@ -1365,6 +1397,11 @@ void Application::will_create_event_loop(Main::Arguments& arguments)
+@@ -1365,6 +1403,12 @@ void Application::will_create_event_loop(Main::Arguments& arguments)
      qputenv("NO_AT_BRIDGE", "1");
  #endif
      m_application = make<LadybirdQApplication>(arguments);
 +    // LADYBIRD_ZH_I18N_BEGIN
++    // Safe here: this only installs a QObject event filter, it never touches
++    // WebView::Application::settings() (which does not exist yet).
 +    QtI18n::the().install_event_filter();
-+    s_qt_ui_language_observer = make<QtUILanguageObserver>();
 +    // LADYBIRD_ZH_I18N_END
 +
  #if defined(AK_OS_MACOS)

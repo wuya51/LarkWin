@@ -15,7 +15,11 @@
     <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine"
              Languages="2052" />
 
-    <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeError)" />
+    <!-- Delete-then-install: afterInstallValidate removes the previous MSI
+         build before any new file is laid down, so old and new binaries can
+         never be mixed. Version bumps therefore always start from a clean dir. -->
+    <MajorUpgrade Schedule="afterInstallValidate"
+                  DowngradeErrorMessage="!(loc.DowngradeError)" />
     <MediaTemplate EmbedCab="yes" />
 
     <!-- Detect an already-installed VC++ 2015-2022 x64 runtime. When present
