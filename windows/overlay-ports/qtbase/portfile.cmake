@@ -24,12 +24,6 @@ set(${PORT}_PATCHES
         fix_deploy_windows.patch
         windeployqt-webengine-debug-resources.patch
         fix-link-lib-discovery.patch
-        macdeployqt-symlinks.patch
-        moltenvk.patch
-        fix-ioring-32bit.patch
-        fix-liburing-config-test.patch
-        fix-libresolv-test.patch
-        use_inotify_on_freebsd.patch
         silence-winrtbase-coroutine-warnings.diff
 )
 

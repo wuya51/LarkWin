@@ -8,16 +8,11 @@ vcpkg_download_distfile(
 vcpkg_extract_source_archive(SOURCE_PATH
     ARCHIVE "${ARCHIVE}"
     PATCHES
-        disable-static-prefix.patch # https://gitlab.kitware.com/cmake/cmake/-/issues/16617; also mingw.
-        fix_bsd_and_solaris.patch
+        disable-static-prefix.patch # https://gitlab.kitware.com/cmake/cmake/-/issues/16617
         fix_parallel_build_on_windows.patch
         fix-python-path-with-spaces.patch
         fix-using-install-sh.diff
-        mh-darwin.patch
-        mh-mingw.patch
-        mh-msys-msvc.patch
         subdirs.patch
-        vcpkg-cross-data.patch
         remove-unused-data.patch # Ladybird: leave the charset converters and StringPrep profiles out of the data.
 )
 
