@@ -2,20 +2,28 @@
 # Both installers support a custom install path and ship RUNTIME FILES ONLY
 # (no PDB debug symbols, no static libs, no build tools) to keep size small.
 #
-# Usage:
-#   powershell -ExecutionPolicy Bypass -File package.ps1 -Version 1.0.0 `
-#       -BuildDir E:\ladybird\repo\Build\release\bin `
-#       -VcpkgBin E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\bin `
-#       -VcpkgQtPlugins E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\Qt6\plugins
+# Usage (all paths are auto-detected from this script's location):
+#   powershell -ExecutionPolicy Bypass -File .\installer\package.ps1 -Version 1.0.0
+#   # optional overrides: -BuildDir <repo>\Build\release\bin -VcpkgBin <...> -VcpkgQtPlugins <...>
 param(
     [string]$Version = "1.0.0",
-    [string]$BuildDir = "E:\ladybird\repo\Build\release\bin",
-    [string]$VcpkgBin = "E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\bin",
-    [string]$VcpkgQtPlugins = "E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\Qt6\plugins",
-    [string]$InstallerRoot = "E:\ladybird\installer"
+    [string]$BuildDir = (Join-Path $PSScriptRoot "..\..\repo\Build\release\bin"),
+    [string]$VcpkgBin = "",
+    [string]$VcpkgQtPlugins = "",
+    [string]$InstallerRoot = $PSScriptRoot
 )
 
 $ErrorActionPreference = "Stop"
+
+# Derive vcpkg runtime locations from BuildDir when not explicitly supplied.
+# BuildDir looks like <repo>\Build\release\bin.
+$repoRoot = Split-Path (Split-Path (Split-Path $BuildDir -Parent) -Parent) -Parent
+if ([string]::IsNullOrWhiteSpace($VcpkgBin)) {
+    $VcpkgBin = Join-Path $repoRoot "Build\release\vcpkg_installed\x64-windows\bin"
+}
+if ([string]::IsNullOrWhiteSpace($VcpkgQtPlugins)) {
+    $VcpkgQtPlugins = Join-Path $repoRoot "Build\release\vcpkg_installed\x64-windows\Qt6\plugins"
+}
 $wix = "C:\Program Files (x86)\WiX Toolset v3.14\bin"
 $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
 
