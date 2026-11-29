@@ -45,6 +45,8 @@ Section "Ladybird" SEC_MAIN
     SetOutPath "$INSTDIR"
     ; Payload = Ladybird.exe + Qt/vcpkg DLLs + share resources
     File /r "..\payload\*.*"
+    ; App icon shipped in install dir so shortcuts can reference it
+    File "..\assets\ladybird.ico"
 
     ; Write uninstall info (records InstallLocation so custom path is remembered)
     WriteRegStr HKLM "${REG_KEY}" "DisplayName" "Ladybird Browser"
@@ -58,10 +60,10 @@ Section "Ladybird" SEC_MAIN
 
     ; Start Menu shortcuts
     CreateDirectory "$SMPROGRAMS\Ladybird"
-    CreateShortcut "$SMPROGRAMS\Ladybird\Ladybird.lnk" "$INSTDIR\bin\${APP_EXE}"
+    CreateShortcut "$SMPROGRAMS\Ladybird\Ladybird.lnk" "$INSTDIR\bin\${APP_EXE}" "" "$INSTDIR\ladybird.ico"
     CreateShortcut "$SMPROGRAMS\Ladybird\Uninstall Ladybird.lnk" "$INSTDIR\Uninstall.exe"
     ; Desktop shortcut
-    CreateShortcut "$DESKTOP\Ladybird.lnk" "$INSTDIR\bin\${APP_EXE}"
+    CreateShortcut "$DESKTOP\Ladybird.lnk" "$INSTDIR\bin\${APP_EXE}" "" "$INSTDIR\ladybird.ico"
 
     WriteUninstaller "$INSTDIR\Uninstall.exe"
 SectionEnd

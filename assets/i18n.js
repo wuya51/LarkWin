@@ -142,6 +142,12 @@ function applyLanguage(lang) {
 }
 
 function setupObserver() {
+    // NOTE: Disabled on the native Windows build. Watching the entire <body>
+    // subtree and re-translating on every DOM mutation makes the experimental
+    // Windows WebContent renderer unstable on ordinary clicks in the settings
+    // page. Static text is translated once at startup; dynamic content simply
+    // stays in English, which is safe. Re-enable only if the renderer is fixed.
+    return;
     if (observer) return;
     observer = new MutationObserver(mutations => {
         // 忽略自身引发的变更
