@@ -5,7 +5,7 @@
 .DESCRIPTION
     - 对 settings.html 做「先移除标记块、再重新注入」的幂等操作，可重复运行。
     - 从 overlay/assets 复制汉化资源到源码目录。
-    - 用 git apply --3way 应用 C++ 后端与 CMake 资源注册补丁（已应用则跳过）。
+    - 用 git apply --3way 应用 C++ 后端、CMake 资源注册与 Qt 原生菜单汉化补丁（已应用则跳过）。
     - -Revert 可完整撤销所有注入，把仓库恢复到干净的上游状态。
 
 .EXAMPLE
@@ -130,7 +130,7 @@ foreach ($item in $assetMap) {
 if (-not $Revert) { Say "  [完成] 已复制 3 个汉化资源文件" }
 
 # ---------- 3. 后端 / CMake 补丁 ----------
-$patches = @("backend-i18n.patch", "cmake-resources.patch")
+$patches = @("backend-i18n.patch", "cmake-resources.patch", "qt-ui-i18n.patch")
 foreach ($patch in $patches) {
     if ($NoBackend -and $patch -eq "backend-i18n.patch") { continue }
     $patchPath = Join-Path $Overlay "patches\$patch"
