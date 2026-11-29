@@ -1,0 +1,409 @@
+diff --git a/UI/Qt/Application.cpp b/UI/Qt/Application.cpp
+index e1497593..3f4bfef6 100644
+--- a/UI/Qt/Application.cpp
++++ b/UI/Qt/Application.cpp
+@@ -401,22 +401,22 @@ public:
+         };
+ 
+-        m_new_tab_action = make_action("New &Tab");
++        m_new_tab_action = make_action(QStringLiteral("新建标签页(&T)"));
+         m_new_tab_action->setShortcut(QKeySequence(Qt::CTRL | Qt::Key_T));
+         QObject::connect(m_new_tab_action, &QAction::triggered, this, []() { Application::the().open_new_tab(); });
+ 
+-        m_new_window_action = make_action("New &Window");
++        m_new_window_action = make_action(QStringLiteral("新建窗口(&W)"));
+         m_new_window_action->setShortcuts(QKeySequence::keyBindings(QKeySequence::StandardKey::New));
+         QObject::connect(m_new_window_action, &QAction::triggered, this, []() { Application::the().open_new_window(WebView::IsPrivate::No); });
+ 
+-        m_new_private_window_action = make_action("New Pri&vate Window");
++        m_new_private_window_action = make_action(QStringLiteral("新建隐私窗口(&V)"));
+         m_new_private_window_action->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_N));
+         QObject::connect(m_new_private_window_action, &QAction::triggered, this, []() { Application::the().open_new_window(WebView::IsPrivate::Yes); });
+ 
+-        m_reopen_recently_closed_tab_action = make_action("&Reopen Closed Tab");
++        m_reopen_recently_closed_tab_action = make_action(QStringLiteral("重新打开关闭的标签页(&R)"));
+         m_reopen_recently_closed_tab_action->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_T));
+         QObject::connect(m_reopen_recently_closed_tab_action, &QAction::triggered, this, []() { Application::the().reopen_recently_closed_tab(Application::the().active_window_if_any()); });
+         update_reopen_recently_closed_action();
+ 
+-        m_close_current_tab_action = make_action("&Close Current Tab");
++        m_close_current_tab_action = make_action(QStringLiteral("关闭当前标签页(&C)"));
+         auto close_tab_shortcuts = QKeySequence::keyBindings(QKeySequence::StandardKey::Close);
+ #if !defined(AK_OS_MACOS)
+@@ -441,5 +441,5 @@ public:
+         });
+ 
+-        m_open_next_tab_action = make_action("Open &Next Tab");
++        m_open_next_tab_action = make_action(QStringLiteral("打开下一个标签页(&N)"));
+         m_open_next_tab_action->setShortcuts({
+             QKeySequence(Qt::CTRL | Qt::Key_PageDown),
+@@ -456,5 +456,5 @@ public:
+         });
+ 
+-        m_open_previous_tab_action = make_action("Open &Previous Tab");
++        m_open_previous_tab_action = make_action(QStringLiteral("打开上一个标签页(&P)"));
+         m_open_previous_tab_action->setShortcuts({
+             QKeySequence(Qt::CTRL | Qt::Key_PageUp),
+@@ -471,5 +471,5 @@ public:
+         });
+ 
+-        m_search_tabs_action = make_action("&Search Tabs…");
++        m_search_tabs_action = make_action(QStringLiteral("搜索标签页(&S)…"));
+         m_search_tabs_action->setShortcut(QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_A));
+         QObject::connect(m_search_tabs_action, &QAction::triggered, this, []() {
+@@ -478,5 +478,5 @@ public:
+         });
+ 
+-        m_move_focus_action = make_action("Move &Focus Between Toolbar and Page");
++        m_move_focus_action = make_action(QStringLiteral("在工具栏和页面之间移动焦点(&F)"));
+         m_move_focus_action->setShortcut(QKeySequence(Qt::Key_F6));
+         QObject::connect(m_move_focus_action, &QAction::triggered, this, []() {
+@@ -485,9 +485,9 @@ public:
+         });
+ 
+-        m_open_file_action = make_action("&Open File…");
++        m_open_file_action = make_action(QStringLiteral("打开文件(&O)…"));
+         m_open_file_action->setShortcut(QKeySequence(QKeySequence::StandardKey::Open));
+         QObject::connect(m_open_file_action, &QAction::triggered, this, []() { Application::the().open_file(); });
+ 
+-        m_open_location_action = make_action("Open &Location…");
++        m_open_location_action = make_action(QStringLiteral("打开位置(&L)…"));
+         m_open_location_action->setShortcuts({ QKeySequence(Qt::CTRL | Qt::Key_L), QKeySequence(Qt::ALT | Qt::Key_D) });
+         QObject::connect(m_open_location_action, &QAction::triggered, this, []() {
+@@ -509,5 +509,5 @@ public:
+         // NB: Esc only labels the item. The page view stops a load on Esc itself, after the node picker has had its
+         //     chance at the key, so it isn't a window-wide shortcut that would take Esc from every widget.
+-        m_stop_action = make_action("&Stop");
++        m_stop_action = make_action(QStringLiteral("停止(&S)"));
+         m_stop_action->setShortcut(QKeySequence(Qt::Key_Escape));
+         m_stop_action->setShortcutContext(Qt::WidgetShortcut);
+@@ -517,5 +517,5 @@ public:
+         });
+ 
+-        m_find_in_page_action = make_action("&Find in Page…");
++        m_find_in_page_action = make_action(QStringLiteral("在页面中查找(&F)…"));
+         m_find_in_page_action->setShortcuts(QKeySequence::keyBindings(QKeySequence::StandardKey::Find));
+         QObject::connect(m_find_in_page_action, &QAction::triggered, this, []() {
+@@ -524,5 +524,5 @@ public:
+         });
+ 
+-        m_find_next_action = make_action("Find &Next");
++        m_find_next_action = make_action(QStringLiteral("查找下一个(&N)"));
+         m_find_next_action->setShortcuts(QKeySequence::keyBindings(QKeySequence::StandardKey::FindNext));
+         QObject::connect(m_find_next_action, &QAction::triggered, this, []() {
+@@ -531,5 +531,5 @@ public:
+         });
+ 
+-        m_find_previous_action = make_action("Find Pre&vious");
++        m_find_previous_action = make_action(QStringLiteral("查找上一个(&V)"));
+         m_find_previous_action->setShortcuts(QKeySequence::keyBindings(QKeySequence::StandardKey::FindPrevious));
+         QObject::connect(m_find_previous_action, &QAction::triggered, this, []() {
+@@ -542,5 +542,5 @@ public:
+         m_reset_zoom_action = create_application_action(*m_application_widget, application.reset_zoom_action(), IncludeActionIcon::No);
+ 
+-        m_quit_action = make_action("&Quit");
++        m_quit_action = make_action(QStringLiteral("退出(&Q)"));
+         m_quit_action->setShortcuts(QKeySequence::keyBindings(QKeySequence::StandardKey::Quit));
+         QObject::connect(m_quit_action, &QAction::triggered, this, []() { Application::the().quit(); });
+@@ -564,5 +564,5 @@ public:
+ 
+ #if defined(LADYBIRD_HAS_UPDATE_CHECK)
+-        auto* check_for_updates_action = make_action("Check for Updates…");
++        auto* check_for_updates_action = make_action(QStringLiteral("检查更新…"));
+         // NB: On macOS, this moves the item into the application menu, below About Ladybird.
+         check_for_updates_action->setMenuRole(QAction::ApplicationSpecificRole);
+@@ -577,5 +577,5 @@ public:
+ #endif
+ #if defined(LADYBIRD_HAS_UPDATE_CHECK)
+-        auto* simulate_update_action = make_action("Simulate Available Update");
++        auto* simulate_update_action = make_action(QStringLiteral("模拟可用更新"));
+         QObject::connect(simulate_update_action, &QAction::triggered, this, [] {
+             HubConnection::the().async_check_for_updates(WebView::UpdateCheckTrigger::Debug);
+@@ -584,5 +584,5 @@ public:
+ #endif
+ #if defined(AK_OS_LINUX)
+-        auto* simulate_replaced_installation_action = make_action("Simulate Replaced Installation");
++        auto* simulate_replaced_installation_action = make_action(QStringLiteral("模拟替换安装"));
+         QObject::connect(simulate_replaced_installation_action, &QAction::triggered, this, [] {
+             Application::the().offer_restart_after_update();
+@@ -606,10 +606,10 @@ public:
+         m_dock_menu = new QMenu(m_menu_bar);
+ 
+-        auto* new_window_action = m_dock_menu->addAction("New Window");
++        auto* new_window_action = m_dock_menu->addAction(QStringLiteral("新建窗口"));
+         QObject::connect(new_window_action, &QAction::triggered, m_dock_menu, [] {
+             Application::the().open_new_window(WebView::IsPrivate::No);
+         });
+ 
+-        auto* new_private_window_action = m_dock_menu->addAction("New Private Window");
++        auto* new_private_window_action = m_dock_menu->addAction(QStringLiteral("新建隐私窗口"));
+         QObject::connect(new_private_window_action, &QAction::triggered, m_dock_menu, [] {
+             Application::the().open_new_window(WebView::IsPrivate::Yes);
+@@ -625,5 +625,5 @@ public:
+             return;
+ 
+-        m_reopen_recently_closed_tab_action->setText("&Reopen Closed Tab");
++        m_reopen_recently_closed_tab_action->setText(QStringLiteral("重新打开关闭的标签页(&R)"));
+         auto* active_window = Application::the().active_window_if_any();
+         auto& session = active_window ? active_window->session() : Application::session_store(WebView::IsPrivate::No);
+@@ -1335,5 +1335,5 @@ void Application::create_platform_actions()
+     });
+ 
+-    m_open_task_manager_action = Action::create("Open Task Manager"sv, ActionID::OpenTaskManager, [this]() {
++    m_open_task_manager_action = Action::create("打开任务管理器"_string, ActionID::OpenTaskManager, [this]() {
+         show_process_manager();
+     });
+@@ -2190,5 +2190,5 @@ bool Application::confirm_stop_active_downloads(QWidget* parent)
+         dialog.setWindowTitle("Ladybird");
+         dialog.setIcon(QMessageBox::Warning);
+-        dialog.setText("Downloads are still in progress.");
++        dialog.setText(QStringLiteral("下载仍在进行中。"));
+         dialog.setInformativeText("Quitting will cancel downloads that cannot be resumed.");
+         auto* quit_button = dialog.addButton("Quit and Cancel Downloads", QMessageBox::DestructiveRole);
+@@ -2532,5 +2532,5 @@ void Application::display_download_confirmation_dialog(StringView download_name,
+ 
+     auto* open_folder_button = dialog->addButton(QMessageBox::Open);
+-    open_folder_button->setText("Open folder");
++    open_folder_button->setText(QStringLiteral("打开文件夹"));
+     QObject::connect(open_folder_button, &QAbstractButton::clicked, [path_url = QUrl::fromLocalFile(qstring_from_ak_string(LexicalPath { path }.dirname()))] {
+         QDesktopServices::openUrl(path_url);
+@@ -3140,5 +3140,5 @@ QMenuBar* Application::create_application_menu_bar(ForBrowserWindow for_browser_
+     auto* menu_bar = new QMenuBar();
+ 
+-    auto* file_menu = menu_bar->addMenu("&File");
++    auto* file_menu = menu_bar->addMenu(QStringLiteral("文件(&F)"));
+     file_menu->addAction(new_tab_action());
+     file_menu->addAction(new_window_action());
+@@ -3155,5 +3155,5 @@ QMenuBar* Application::create_application_menu_bar(ForBrowserWindow for_browser_
+     file_menu->addAction(quit_action());
+ 
+-    auto* edit_menu = menu_bar->addMenu("&Edit");
++    auto* edit_menu = menu_bar->addMenu(QStringLiteral("编辑(&E)"));
+     if (for_browser_window == ForBrowserWindow::Yes) {
+         edit_menu->addAction(create_application_action(*menu_bar, application.undo_action(), IncludeActionIcon::No));
+@@ -3175,5 +3175,5 @@ QMenuBar* Application::create_application_menu_bar(ForBrowserWindow for_browser_
+     edit_menu->addAction(open_settings_action());
+ 
+-    auto* view_menu = menu_bar->addMenu("&View");
++    auto* view_menu = menu_bar->addMenu(QStringLiteral("视图(&V)"));
+     if (for_browser_window == ForBrowserWindow::Yes) {
+         view_menu->addAction(open_next_tab_action());
+@@ -3198,5 +3198,5 @@ QMenuBar* Application::create_application_menu_bar(ForBrowserWindow for_browser_
+         view_menu->addSeparator();
+ 
+-        auto* zoom_menu = view_menu->addMenu("&Zoom");
++        auto* zoom_menu = view_menu->addMenu(QStringLiteral("缩放(&Z)"));
+         zoom_menu->addAction(zoom_in_action());
+         zoom_menu->addAction(zoom_out_action());
+@@ -3205,5 +3205,5 @@ QMenuBar* Application::create_application_menu_bar(ForBrowserWindow for_browser_
+         // The translation menu is the active tab's, so it's filled in as it opens.
+         if (Application::the().has_translator()) {
+-            auto* translation_menu = view_menu->addMenu("&Translation");
++            auto* translation_menu = view_menu->addMenu(QStringLiteral("翻译(&T)"));
+             QObject::connect(translation_menu, &QMenu::aboutToShow, translation_menu, [translation_menu] {
+                 if (auto* tab = Application::the().active_tab())
+@@ -3232,5 +3232,5 @@ QMenuBar* Application::create_application_menu_bar(ForBrowserWindow for_browser_
+         // NB: The Task Manager needs no browser window, so it can be opened while none is focused, such as right after
+         //     it was closed.
+-        auto* inspect_menu = menu_bar->addMenu("&Inspect");
++        auto* inspect_menu = menu_bar->addMenu(QStringLiteral("检查(&I)"));
+         inspect_menu->addAction(create_application_action(*inspect_menu, *m_open_task_manager_action, IncludeActionIcon::No));
+     }
+diff --git a/UI/Qt/ApplicationActions.cpp b/UI/Qt/ApplicationActions.cpp
+index 39b861f9..7d603f1f 100644
+--- a/UI/Qt/ApplicationActions.cpp
++++ b/UI/Qt/ApplicationActions.cpp
+@@ -106,18 +106,18 @@ ApplicationActions::ApplicationActions(PageOptions const& options)
+     s_the = this;
+ 
+-    m_reload_action = Action::create("Reload"sv, ActionID::Reload, on_active_view([](RemoteView& view) {
++    m_reload_action = Action::create("重新加载"_string, ActionID::Reload, on_active_view([](RemoteView& view) {
+         view.reload();
+     }));
+-    m_reload_bypassing_cache_action = Action::create("Reload Without Cache"sv, ActionID::ReloadBypassingCache, on_active_view([](RemoteView& view) {
++    m_reload_bypassing_cache_action = Action::create("重新加载（忽略缓存）"_string, ActionID::ReloadBypassingCache, on_active_view([](RemoteView& view) {
+         view.reload(WebView::BypassCache::Yes);
+     }));
+ 
+-    m_undo_action = Action::create("Undo"sv, ActionID::Undo, on_focused_text_field_or_active_view(undo_text_field, [](RemoteView& view) {
++    m_undo_action = Action::create("撤销"_string, ActionID::Undo, on_focused_text_field_or_active_view(undo_text_field, [](RemoteView& view) {
+         HubConnection::the().async_view_undo(view.view_id());
+     }));
+-    m_redo_action = Action::create("Redo"sv, ActionID::Redo, on_focused_text_field_or_active_view(redo_text_field, [](RemoteView& view) {
++    m_redo_action = Action::create("重做"_string, ActionID::Redo, on_focused_text_field_or_active_view(redo_text_field, [](RemoteView& view) {
+         HubConnection::the().async_view_redo(view.view_id());
+     }));
+-    m_copy_selection_action = Action::create("Copy"sv, ActionID::CopySelection, on_focused_text_field_or_active_view(copy_text_field, [](RemoteView& view) {
++    m_copy_selection_action = Action::create("复制"_string, ActionID::CopySelection, on_focused_text_field_or_active_view(copy_text_field, [](RemoteView& view) {
+         view.selected_text()->when_resolved([](ByteString const& text) {
+             if (!text.is_empty())
+@@ -125,34 +125,34 @@ ApplicationActions::ApplicationActions(PageOptions const& options)
+         });
+     }));
+-    m_cut_selection_action = Action::create("Cut"sv, ActionID::CutSelection, on_focused_text_field_or_active_view(cut_text_field, [](RemoteView& view) {
++    m_cut_selection_action = Action::create("剪切"_string, ActionID::CutSelection, on_focused_text_field_or_active_view(cut_text_field, [](RemoteView& view) {
+         HubConnection::the().async_view_cut_selection(view.view_id());
+     }));
+-    m_paste_action = Action::create("Paste"sv, ActionID::Paste, on_focused_text_field_or_active_view(paste_text_field, [](RemoteView& view) {
++    m_paste_action = Action::create("粘贴"_string, ActionID::Paste, on_focused_text_field_or_active_view(paste_text_field, [](RemoteView& view) {
+         HubConnection::the().async_view_paste(view.view_id(), Web::Clipboard::PasteMode::AllMimeTypes);
+     }));
+-    m_paste_and_match_style_action = Action::create("Paste and Match Style"sv, ActionID::PasteAndMatchStyle, on_focused_text_field_or_active_view(paste_and_match_style_text_field, [](RemoteView& view) {
++    m_paste_and_match_style_action = Action::create("粘贴并匹配格式"_string, ActionID::PasteAndMatchStyle, on_focused_text_field_or_active_view(paste_and_match_style_text_field, [](RemoteView& view) {
+         HubConnection::the().async_view_paste(view.view_id(), Web::Clipboard::PasteMode::PlainTextOnly);
+     }));
+-    m_select_all_action = Action::create("Select All"sv, ActionID::SelectAll, on_focused_text_field_or_active_view(select_all_text_field, [](RemoteView& view) {
++    m_select_all_action = Action::create("全选"_string, ActionID::SelectAll, on_focused_text_field_or_active_view(select_all_text_field, [](RemoteView& view) {
+         HubConnection::the().async_view_select_all(view.view_id());
+     }));
+ 
+-    m_open_about_page_action = Action::create("About Ladybird"sv, ActionID::OpenAboutPage, [] {
++    m_open_about_page_action = Action::create("关于 Ladybird"_string, ActionID::OpenAboutPage, [] {
+         Application::the().activate_or_open_tab_with_url(URL::about_version());
+     });
+-    m_open_downloads_page_action = Action::create("Downloads"sv, ActionID::ViewDownloads, [] {
++    m_open_downloads_page_action = Action::create("下载"_string, ActionID::ViewDownloads, [] {
+         Application::the().activate_or_open_tab_with_url(URL::about_downloads());
+     });
+-    m_open_settings_page_action = Action::create("Settings"sv, ActionID::OpenSettingsPage, [] {
++    m_open_settings_page_action = Action::create("设置"_string, ActionID::OpenSettingsPage, [] {
+         Application::the().activate_or_open_tab_with_url(URL::about_settings());
+     });
+ 
+-    m_zoom_in_action = Action::create("Zoom In"sv, ActionID::ZoomIn, on_active_view([](RemoteView& view) {
++    m_zoom_in_action = Action::create("放大"_string, ActionID::ZoomIn, on_active_view([](RemoteView& view) {
+         view.zoom_in();
+     }));
+-    m_zoom_out_action = Action::create("Zoom Out"sv, ActionID::ZoomOut, on_active_view([](RemoteView& view) {
++    m_zoom_out_action = Action::create("缩小"_string, ActionID::ZoomOut, on_active_view([](RemoteView& view) {
+         view.zoom_out();
+     }));
+-    m_reset_zoom_action = Action::create("Reset Zoom"sv, ActionID::ResetZoom, on_active_view([](RemoteView& view) {
++    m_reset_zoom_action = Action::create("重置缩放"_string, ActionID::ResetZoom, on_active_view([](RemoteView& view) {
+         view.reset_zoom();
+     }));
+@@ -205,5 +205,5 @@ ApplicationActions::ApplicationActions(PageOptions const& options)
+     m_motion_menu->items().first().get<NonnullRefPtr<Action>>()->set_checked(true);
+ 
+-    m_toggle_vertical_tabs_expanded_action = Action::create("Show Sidebar"sv, ActionID::ToggleVerticalTabsExpanded, [] {
++    m_toggle_vertical_tabs_expanded_action = Action::create("显示侧边栏"_string, ActionID::ToggleVerticalTabsExpanded, [] {
+         auto tab_settings = Application::settings().tab_settings();
+         tab_settings.vertical_tabs_expanded = !tab_settings.vertical_tabs_expanded;
+@@ -219,17 +219,17 @@ ApplicationActions::ApplicationActions(PageOptions const& options)
+     m_toggle_menu_bar_action->set_checked(Application::settings().appearance().show_menu_bar);
+ 
+-    m_navigate_back_action = Action::create("Back"sv, ActionID::NavigateBack, on_active_view([](RemoteView& view) {
++    m_navigate_back_action = Action::create("后退"_string, ActionID::NavigateBack, on_active_view([](RemoteView& view) {
+         view.traverse_the_history_by_delta(-1);
+     }));
+-    m_navigate_forward_action = Action::create("Forward"sv, ActionID::NavigateForward, on_active_view([](RemoteView& view) {
++    m_navigate_forward_action = Action::create("前进"_string, ActionID::NavigateForward, on_active_view([](RemoteView& view) {
+         view.traverse_the_history_by_delta(+1);
+     }));
+ 
+     m_history_menu = Menu::create("History"sv);
+-    m_history_menu->add_action(Action::create("View History"sv, ActionID::ViewHistory, [] {
++    m_history_menu->add_action(Action::create("查看历史记录"_string, ActionID::ViewHistory, [] {
+         Application::the().activate_or_open_tab_with_url(URL::about_history());
+     }));
+     m_history_menu->add_separator();
+-    m_history_menu->add_action(Action::create("Clear Browsing Data"sv, ActionID::ClearBrowsingData, [] {
++    m_history_menu->add_action(Action::create("清除浏览数据"_string, ActionID::ClearBrowsingData, [] {
+         auto url = URL::about_settings();
+         url.set_fragment("clearBrowsingData"sv);
+@@ -239,10 +239,10 @@ ApplicationActions::ApplicationActions(PageOptions const& options)
+     m_inspect_menu = Menu::create("Inspect"sv);
+ 
+-    m_view_source_action = Action::create("View Page Source"sv, ActionID::ViewSource, on_active_view([](RemoteView& view) {
++    m_view_source_action = Action::create("查看页面源代码"_string, ActionID::ViewSource, on_active_view([](RemoteView& view) {
+         HubConnection::the().async_view_get_source(view.view_id());
+     }));
+     m_inspect_menu->add_action(*m_view_source_action);
+ 
+-    m_toggle_devtools_action = Action::create("Enable DevTools"sv, ActionID::ToggleDevTools, [] {
++    m_toggle_devtools_action = Action::create("启用开发者工具"_string, ActionID::ToggleDevTools, [] {
+         HubConnection::the().async_toggle_devtools_enabled();
+     });
+@@ -250,5 +250,5 @@ ApplicationActions::ApplicationActions(PageOptions const& options)
+     devtools_enabled_changed(options.devtools_enabled);
+ 
+-    m_report_website_issue_action = Action::create("Report Website Issue…"sv, ActionID::ReportWebsiteIssue, on_active_view([](RemoteView& view) {
++    m_report_website_issue_action = Action::create("报告网站问题…"_string, ActionID::ReportWebsiteIssue, on_active_view([](RemoteView& view) {
+         view.report_website_issue();
+     }));
+diff --git a/UI/Qt/BrowserWindow.cpp b/UI/Qt/BrowserWindow.cpp
+index bf9e5762..13c28c19 100644
+--- a/UI/Qt/BrowserWindow.cpp
++++ b/UI/Qt/BrowserWindow.cpp
+@@ -560,5 +560,5 @@ void BrowserWindow::initialize_ladybird_menu()
+     m_ladybird_menu->addAction(application.reopen_recently_closed_tab_action());
+     if (m_is_private == WebView::IsPrivate::Yes) {
+-        auto* restart_private_session_action = m_ladybird_menu->addAction("Start a Fresh Private Session…");
++        auto* restart_private_session_action = m_ladybird_menu->addAction(QStringLiteral("开启新的隐私会话…"));
+         QObject::connect(restart_private_session_action, &QAction::triggered, this, [this] {
+             if (m_current_tab)
+@@ -570,5 +570,5 @@ void BrowserWindow::initialize_ladybird_menu()
+     m_ladybird_menu->addMenu(application.history_menu());
+     m_ladybird_menu->addMenu(application.bookmarks_menu());
+-    auto* downloads_action = m_ladybird_menu->addAction("Downloads");
++    auto* downloads_action = m_ladybird_menu->addAction(QStringLiteral("下载"));
+     downloads_action->setShortcutVisibleInContextMenu(true);
+     // NB: The application's own downloads action owns the shortcut. This item only shows it.
+@@ -621,8 +621,8 @@ void BrowserWindow::initialize_window_context_menu()
+     m_window_context_menu = new QMenu(this);
+ 
+-    auto* new_tab_action = m_window_context_menu->addAction("New &Tab");
++    auto* new_tab_action = m_window_context_menu->addAction(QStringLiteral("新建标签页(&T)"));
+     QObject::connect(new_tab_action, &QAction::triggered, this, &BrowserWindow::open_new_tab);
+ 
+-    m_reopen_closed_tab_action = m_window_context_menu->addAction("&Reopen Closed Tab");
++    m_reopen_closed_tab_action = m_window_context_menu->addAction(QStringLiteral("重新打开关闭的标签页(&R)"));
+     QObject::connect(m_reopen_closed_tab_action, &QAction::triggered, this, [this] {
+         Application::the().reopen_recently_closed_tab(this);
+@@ -631,5 +631,5 @@ void BrowserWindow::initialize_window_context_menu()
+     m_window_context_menu->addSeparator();
+ 
+-    m_always_on_top_action = m_window_context_menu->addAction("Always on T&op");
++    m_always_on_top_action = m_window_context_menu->addAction(QStringLiteral("始终置顶(&O)"));
+     m_always_on_top_action->setCheckable(true);
+     QObject::connect(m_always_on_top_action, &QAction::triggered, this, &BrowserWindow::set_always_on_top);
+@@ -638,5 +638,5 @@ void BrowserWindow::initialize_window_context_menu()
+ 
+     // The tab layouts of Settings, with the sidebar's side made part of the choice.
+-    auto* tab_layout_menu = m_window_context_menu->addMenu("Tab &Layout");
++    auto* tab_layout_menu = m_window_context_menu->addMenu(QStringLiteral("标签页布局(&L)"));
+     m_tab_layout_actions = new QActionGroup(this);
+     auto add_tab_layout = [&](char const* text, TabLayoutChoice choice) {
+@@ -1414,5 +1414,5 @@ TabBarButton* BrowserWindow::create_tab_close_button(Tab& tab)
+ {
+     auto* close_button = new TabBarButton(create_chrome_icon(ChromeIcon::TabClose, Theme::chrome_palette(*this)), TabBarButton::Role::Close);
+-    close_button->setToolTip("Close Tab");
++    close_button->setToolTip(QStringLiteral("关闭标签页"));
+     connect(close_button, &QPushButton::clicked, this, [this, tab = &tab]() {
+         m_tabs_container->tab_bar()->lock_tab_widths();
+@@ -1514,5 +1514,5 @@ void BrowserWindow::update_menu_bar_window_control_icons()
+     m_menu_bar_minimize_window_button->setIcon(create_chrome_icon(ChromeIcon::WindowMinimize, Theme::chrome_palette(*this)));
+     m_menu_bar_maximize_window_button->setIcon(create_chrome_icon(is_maximized ? ChromeIcon::WindowRestore : ChromeIcon::WindowMaximize, Theme::chrome_palette(*this)));
+-    m_menu_bar_maximize_window_button->setToolTip(is_maximized ? "Restore" : "Maximize");
++    m_menu_bar_maximize_window_button->setToolTip(is_maximized ? QStringLiteral("还原") : QStringLiteral("最大化"));
+     m_menu_bar_close_window_button->setIcon(create_chrome_icon(ChromeIcon::WindowClose, Theme::chrome_palette(*this)));
+ }
+diff --git a/UI/Qt/Menu.cpp b/UI/Qt/Menu.cpp
+index b0f0c184..1f271026 100644
+--- a/UI/Qt/Menu.cpp
++++ b/UI/Qt/Menu.cpp
+@@ -624,11 +624,11 @@ MenuZoomRow::MenuZoomRow(QMenu& menu, QAction& zoom_out, QAction& reset_zoom, QA
+         return button;
+     };
+-    m_zoom_out = add_button("LadybirdMenuZoomButton", "Zoom Out", zoom_out);
+-    auto* level = add_button("LadybirdMenuZoomLevel", "Reset Zoom", reset_zoom);
++    m_zoom_out = add_button("LadybirdMenuZoomButton", QStringLiteral("缩小"), zoom_out);
++    auto* level = add_button("LadybirdMenuZoomLevel", QStringLiteral("重置缩放"), reset_zoom);
+     // NB: The level is drawn in figures of one width, so it doesn't shift as it changes.
+     auto level_font = level->font();
+     level_font.setFeature(QFont::Tag("tnum"), 1);
+     level->setFont(level_font);
+-    m_zoom_in = add_button("LadybirdMenuZoomButton", "Zoom In", zoom_in);
++    m_zoom_in = add_button("LadybirdMenuZoomButton", QStringLiteral("放大"), zoom_in);
+ 
+     auto update_level = [&zoom_level, level] {

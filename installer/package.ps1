@@ -118,6 +118,15 @@ if (Test-Path $VcpkgQtPlugins) {
         }
 }
 
+# 2d. Patch PE subsystem Console(3) -> GUI(2) so double-clicking the shortcut
+#     does not pop up a black console window with stderr log noise.
+$fixSubsystem = Join-Path $PSScriptRoot "..\windows\fix-subsystem.ps1"
+if (Test-Path $fixSubsystem) {
+    & $fixSubsystem -BinDir (Join-Path $payload "bin")
+} else {
+    Say "fix-subsystem.ps1 not found; packaged exe may show a console window"
+}
+
 $payloadMB = [math]::Round((Get-ChildItem $payload -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1)
 Say "Runtime-only payload ready: $payloadMB MB"
 
