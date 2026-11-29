@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="dir7307A6085BD4ABD9B8955C093FD541F5">
+      <Component Id="cmpVcRuntime1" Guid="*"><File Id="filVcRuntime1" KeyPath="yes" Source="SourceDir\vcruntime\vcruntime140.dll" /></Component>
+      <Component Id="cmpVcRuntime2" Guid="*"><File Id="filVcRuntime2" KeyPath="yes" Source="SourceDir\vcruntime\vcruntime140_1.dll" /></Component>
+      <Component Id="cmpVcRuntime3" Guid="*"><File Id="filVcRuntime3" KeyPath="yes" Source="SourceDir\vcruntime\msvcp140.dll" /></Component>
+      <Component Id="cmpVcRuntime4" Guid="*"><File Id="filVcRuntime4" KeyPath="yes" Source="SourceDir\vcruntime\msvcp140_1.dll" /></Component>
+      <Component Id="cmpVcRuntime5" Guid="*"><File Id="filVcRuntime5" KeyPath="yes" Source="SourceDir\vcruntime\msvcp140_2.dll" /></Component>
+      <Component Id="cmpVcRuntime6" Guid="*"><File Id="filVcRuntime6" KeyPath="yes" Source="SourceDir\vcruntime\concrt140.dll" /></Component>
+    </DirectoryRef>
+  </Fragment>
+  <Fragment>
+    <ComponentGroup Id="VcRuntimeComponents">
+      <ComponentRef Id="cmpVcRuntime1" />
+      <ComponentRef Id="cmpVcRuntime2" />
+      <ComponentRef Id="cmpVcRuntime3" />
+      <ComponentRef Id="cmpVcRuntime4" />
+      <ComponentRef Id="cmpVcRuntime5" />
+      <ComponentRef Id="cmpVcRuntime6" />
+    </ComponentGroup>
+  </Fragment>
+</Wix>

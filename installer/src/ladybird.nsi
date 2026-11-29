@@ -31,6 +31,7 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "..\assets\LICENSE.txt"
 !insertmacro MUI_PAGE_DIRECTORY      ; <-- custom install path page
+!insertmacro MUI_PAGE_COMPONENTS     ; <-- optional components (VC++ runtime)
 !insertmacro MUI_PAGE_INSTFILES
 !insertmacro MUI_PAGE_FINISH
 
@@ -41,10 +42,13 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_LANGUAGE "SimpChinese"
 
 ; ---------------- Install ----------------
-Section "Ladybird" SEC_MAIN
+; Main browser is mandatory (SectionIn RO = read-only, always installed).
+Section "Ladybird Browser (required)" SEC_MAIN
+    SectionIn RO
     SetOutPath "$INSTDIR"
-    ; Payload = Ladybird.exe + Qt/vcpkg DLLs + share resources
-    File /r "..\payload\*.*"
+    ; Payload = Ladybird.exe + Qt/vcpkg DLLs + share resources.
+    ; vcruntime\ is excluded here; it is its own optional component below.
+    File /r /x "vcruntime" /x "vcruntime\*.*" "..\payload\*.*"
     ; App icon shipped in install dir so shortcuts can reference it
     File "..\assets\ladybird.ico"
 
@@ -67,6 +71,24 @@ Section "Ladybird" SEC_MAIN
 
     WriteUninstaller "$INSTDIR\Uninstall.exe"
 SectionEnd
+
+; VC++ 2015-2022 runtime (x64): required for Ladybird.exe / Qt6 DLLs to start.
+; Checked by default so a clean Windows machine works out of the box.
+Section "Microsoft Visual C++ 2015-2022 Runtime (x64) - required" SEC_VC
+    SetOutPath "$INSTDIR\bin"
+    File "..\payload\vcruntime\vcruntime140.dll"
+    File "..\payload\vcruntime\vcruntime140_1.dll"
+    File "..\payload\vcruntime\msvcp140.dll"
+    File "..\payload\vcruntime\msvcp140_1.dll"
+    File "..\payload\vcruntime\msvcp140_2.dll"
+    File "..\payload\vcruntime\concrt140.dll"
+SectionEnd
+
+; ---------------- Component descriptions ----------------
+!insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
+  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_MAIN} "Ladybird browser, resources and Qt plugins."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_VC} "Required C++ runtime libraries. Keep selected on a clean Windows installation."
+!insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 ; ---------------- Uninstall ----------------
 Section "Uninstall"

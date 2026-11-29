@@ -15,10 +15,19 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of Ladybird is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
-    <Feature Id="ProductFeature" Title="Ladybird Browser" Level="1">
+    <Feature Id="ProductFeature" Title="Ladybird Browser" Level="1" Absent="disallow"
+             Description="The Ladybird browser, resources and Qt plugins.">
       <ComponentGroupRef Id="PayloadComponents" />
       <ComponentRef Id="ApplicationShortcut" />
       <ComponentRef Id="DesktopShortcut" />
+    </Feature>
+
+    <!-- VC++ 2015-2022 runtime is required to launch Ladybird. Selected by
+         default; users can see it as a checkbox in the feature-selection page. -->
+    <Feature Id="VcRuntimeFeature" Title="Microsoft Visual C++ 2015-2022 Runtime (x64)"
+             Level="1" Description="Required runtime libraries for Ladybird to start."
+             Display="expand" Absent="allow">
+      <ComponentGroupRef Id="VcRuntimeComponents" />
     </Feature>
 
     <!-- Default install dir: C:\Program Files\Ladybird\.
@@ -34,7 +43,9 @@
     </Directory>
 
     <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
-    <UIRef Id="WixUI_InstallDir" />
+    <!-- FeatureTree shows a checkbox list of features (browser + VC++ runtime)
+         and still includes the DestinationFolder page for a custom path. -->
+    <UIRef Id="WixUI_FeatureTree" />
     <UIRef Id="WixUI_ErrorProgressText" />
     <WixVariable Id="WixUILicenseRtf" Value="..\assets\LICENSE.rtf" />
 

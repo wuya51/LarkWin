@@ -126,6 +126,51 @@ if (Test-Path $VcpkgQtPlugins) {
         }
 }
 
+# 2c-2. VC++ 2015-2022 Redistributable runtime (x64).
+#       Every Ladybird exe/DLL links against VCRUNTIME140/MSVCP140.  A clean
+#       Windows install does NOT have these, so without them the browser fails
+#       to start with "entry point not found".  Ship the ~1.6 MB of CRT DLLs
+#       inside bin\ so the installers are self-contained (no separate VC redist
+#       download required).  Source them from the Visual Studio redist folder;
+#       fall back to System32 when only the runtime is installed.
+$VcRuntimeDlls = @('vcruntime140.dll','vcruntime140_1.dll','msvcp140.dll',
+                   'msvcp140_1.dll','msvcp140_2.dll','concrt140.dll')
+$vcRuntimeSource = $null
+$vsVersions = @('2022','2019')
+foreach ($vsVer in $vsVersions) {
+    foreach ($pf in @(${env:ProgramFiles(x86)}, $env:ProgramFiles)) {
+        if ([string]::IsNullOrWhiteSpace($pf)) { continue }
+        $redistRoot = Join-Path $pf "Microsoft Visual Studio\$vsVer\VC\Redist\MSVC"
+        if (-not (Test-Path $redistRoot)) { continue }
+        $candidate = Get-ChildItem $redistRoot -Directory -ErrorAction SilentlyContinue |
+            Sort-Object Name -Descending |
+            ForEach-Object { Join-Path $_.FullName "x64\Microsoft.VC143.CRT" } |
+            Where-Object { Test-Path (Join-Path $_ 'vcruntime140.dll') } |
+            Select-Object -First 1
+        if ($candidate) { $vcRuntimeSource = $candidate; break }
+    }
+    if ($vcRuntimeSource) { break }
+}
+if (-not $vcRuntimeSource) {
+    $sys32 = Join-Path $env:SystemRoot 'System32'
+    if (Test-Path (Join-Path $sys32 'vcruntime140.dll')) { $vcRuntimeSource = $sys32 }
+}
+if (-not $vcRuntimeSource) { Die "VC++ runtime DLLs not found (VS Redist or System32)" }
+
+# Ship them in a separate payload\vcruntime\ folder so they can be registered
+# as an OPTIONAL component (checkbox in the MSI/NSIS wizard).  The WiX/NSIS
+# sources install them into bin\ next to Ladybird.exe.
+$vcRuntimeDir = Join-Path $payload "vcruntime"
+New-Item -ItemType Directory -Force -Path $vcRuntimeDir | Out-Null
+$vcCopied = 0
+foreach ($dll in $VcRuntimeDlls) {
+    $srcDll = Join-Path $vcRuntimeSource $dll
+    if (-not (Test-Path $srcDll)) { Die "VC++ runtime DLL missing: $srcDll" }
+    Copy-Item -LiteralPath $srcDll -Destination (Join-Path $vcRuntimeDir $dll) -Force
+    $vcCopied++
+}
+Say "VC++ runtime DLLs: $vcCopied staged in payload\vcruntime from $vcRuntimeSource"
+
 # 2d. Patch PE subsystem Console(3) -> GUI(2) so double-clicking the shortcut
 #     does not pop up a black console window with stderr log noise.
 $fixSubsystem = Join-Path $PSScriptRoot "..\windows\fix-subsystem.ps1"
@@ -138,20 +183,78 @@ if (Test-Path $fixSubsystem) {
 $payloadMB = [math]::Round((Get-ChildItem $payload -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1)
 Say "Runtime-only payload ready: $payloadMB MB"
 
-# 3. Harvest payload for WiX
-& "$wix\heat.exe" dir $payload @('-ag','-scom','-sreg','-sfrag','-srd','-cg','PayloadComponents','-dr','INSTALLFOLDER','-out',(Join-Path $src 'payload-components.wxs')) | Out-Null
+# 3. Harvest payload for WiX.  VC++ runtime lives in a separate folder so it
+#    can be a SELECTABLE feature (checkbox) in the MSI wizard; harvest the main
+#    payload first, then strip the vcruntime Directory out of that component
+#    group and harvest it separately as VcRuntimeComponents targeting bin\.
+$payloadComponents = Join-Path $src 'payload-components.wxs'
+& "$wix\heat.exe" dir $payload @('-ag','-scom','-sreg','-sfrag','-srd','-cg','PayloadComponents','-dr','INSTALLFOLDER','-out',$payloadComponents) | Out-Null
 if ($LASTEXITCODE -ne 0) { Die "heat failed" }
-Say "WiX components harvested"
+
+# 3b. Remove vcruntime from the main harvest (it becomes its own Feature).
+[xml]$doc = Get-Content -LiteralPath $payloadComponents -Encoding UTF8
+$ns = New-Object System.Xml.XmlNamespaceManager($doc.NameTable)
+$ns.AddNamespace('w', 'http://schemas.microsoft.com/wix/2006/wi')
+$vcrDirectory = $doc.SelectSingleNode("//w:Directory[@Name='vcruntime']", $ns)
+if ($vcrDirectory) {
+    $vcrCompIds = @($vcrDirectory.SelectNodes('w:Component', $ns) | ForEach-Object { $_.Id })
+    $mainGroup = $doc.SelectSingleNode("//w:ComponentGroup[@Id='PayloadComponents']", $ns)
+    foreach ($cid in $vcrCompIds) {
+        $ref = $mainGroup.SelectSingleNode("w:ComponentRef[@Id='$cid']", $ns)
+        if ($ref) { [void]$mainGroup.RemoveChild($ref) }
+    }
+    [void]$vcrDirectory.ParentNode.RemoveChild($vcrDirectory)
+    $doc.Save($payloadComponents)
+    Say "WiX: vcruntime split into optional feature ($($vcrCompIds.Count) components)"
+}
+
+# 3c. Build the VC-runtime component group by hand.  The DLLs physically live
+#     in payload\vcruntime (so light's -b payload finds them via SourceDir),
+#     but must install into the SAME bin\ directory as Ladybird.exe.  Reuse the
+#     bin Directory Id that heat generated in the main harvest.
+$binDirId = $null
+$binDirNode = $doc.SelectSingleNode("//w:Directory[@Name='bin']", $ns)
+if ($binDirNode) { $binDirId = $binDirNode.GetAttribute('Id') }
+if (-not $binDirId) { Die "Could not locate heat's bin Directory Id" }
+
+$compLines = @()
+$refLines = @()
+$counter = 0
+foreach ($dll in $VcRuntimeDlls) {
+    $counter++
+    $cid = "cmpVcRuntime{0}" -f $counter
+    $fid = "filVcRuntime{0}" -f $counter
+    $compLines += "      <Component Id=`"$cid`" Guid=`"*`"><File Id=`"$fid`" KeyPath=`"yes`" Source=`"SourceDir\vcruntime\$dll`" /></Component>"
+    $refLines += "      <ComponentRef Id=`"$cid`" />"
+}
+$vcrXml = @"
+<?xml version="1.0" encoding="utf-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <Fragment>
+    <DirectoryRef Id="$binDirId">
+$($compLines -join "`n")
+    </DirectoryRef>
+  </Fragment>
+  <Fragment>
+    <ComponentGroup Id="VcRuntimeComponents">
+$($refLines -join "`n")
+    </ComponentGroup>
+  </Fragment>
+</Wix>
+"@
+$vcrComponents = Join-Path $src 'vcruntime-components.wxs'
+Set-Content -LiteralPath $vcrComponents -Value $vcrXml -Encoding UTF8
+Say "WiX components harvested (+ optional VC runtime feature -> bin\)"
 
 # 4. Build MSI
-& "$wix\candle.exe" @("-dAPP_VERSION=$Version","-out","$src\",(Join-Path $src 'ladybird.wxs'),(Join-Path $src 'payload-components.wxs')) | Out-Null
+& "$wix\candle.exe" @("-dAPP_VERSION=$Version","-out","$src\",(Join-Path $src 'ladybird.wxs'),(Join-Path $src 'payload-components.wxs'),(Join-Path $src 'vcruntime-components.wxs')) | Out-Null
 if ($LASTEXITCODE -ne 0) { Die "candle failed" }
 # WiX ICE validation requires the Windows Installer service, which is unavailable
 # in sandboxed/CI environments (LGHT0217). Suppress all ICE actions; the MSI itself
 # is still produced correctly. Without this, light.exe fails and leaves a stale MSI.
 $iceArgs = @(); for ($i = 1; $i -le 105; $i++) { $iceArgs += ("-sice:ICE{0:D2}" -f $i) }
 $msiPath = Join-Path $out "Ladybird-$Version-x64.msi"
-& "$wix\light.exe" @('-b',$payload) $iceArgs @('-out',$msiPath,(Join-Path $src 'ladybird.wixobj'),(Join-Path $src 'payload-components.wixobj'),'-ext','WixUIExtension') | Out-Null
+& "$wix\light.exe" @('-b',$payload) $iceArgs @('-out',$msiPath,(Join-Path $src 'ladybird.wixobj'),(Join-Path $src 'payload-components.wixobj'),(Join-Path $src 'vcruntime-components.wixobj'),'-ext','WixUIExtension') | Out-Null
 # light may still exit non-zero after an unavailable ICE, but the MSI is written.
 if (-not (Test-Path $msiPath)) { Die "light failed: no MSI produced" }
 $msiMB = [math]::Round((Get-Item $msiPath).Length / 1MB, 1)

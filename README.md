@@ -93,6 +93,16 @@ powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 `
 - `Ladybird-1.0.0-x64-setup.exe`（NSIS，支持自定义安装路径）
 - `Ladybird-1.0.0-x64.msi`（WiX，支持自定义安装路径）
 
+### 安装时会发生什么（无需手动装环境）
+
+别人下载上面任一安装包，**不需要预先安装任何构建工具或运行库**：
+
+- 两个安装向导都在**选择安装路径之后**显示一个**组件勾选页**：
+  - `Ladybird Browser (required)` —— 浏览器本体（必选）
+  - `Microsoft Visual C++ 2015-2022 Runtime (x64)` —— C++ 运行库（**默认勾选**）
+- 所需 VC++ 运行库 DLL（`vcruntime140` / `msvcp140` 等约 1.6 MB）已**随包携带**，勾选后直接装到 `bin\` 旁边，不联网、不另下 `vc_redist`。干净 Windows 保持默认勾选即可开箱即用；若系统已装过 VC++ 运行库也可取消勾选。
+- Universal CRT（`api-ms-win-crt-*`）由 Windows 10/11 系统自带，无需打包。
+
 ### 3. 只重新打包（已有构建产物）
 
 ```powershell
