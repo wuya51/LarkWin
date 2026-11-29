@@ -15,7 +15,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 
-# Derive vcpkg runtime locations from BuildDir when not explicitly supplied.
+# Normalize BuildDir before deriving anything from it. The default below uses
+# "..\.." segments, and computing Substring offsets against an unnormalized
+# path (that still contains "..") fails because Get-ChildItem returns canonical
+# FullName values. Resolving here keeps every derived path canonical.
+if (Test-Path $BuildDir) {
+    $BuildDir = (Resolve-Path -LiteralPath $BuildDir).ProviderPath
+}
 # BuildDir looks like <repo>\Build\release\bin.
 $repoRoot = Split-Path (Split-Path (Split-Path $BuildDir -Parent) -Parent) -Parent
 if ([string]::IsNullOrWhiteSpace($VcpkgBin)) {
@@ -24,6 +30,8 @@ if ([string]::IsNullOrWhiteSpace($VcpkgBin)) {
 if ([string]::IsNullOrWhiteSpace($VcpkgQtPlugins)) {
     $VcpkgQtPlugins = Join-Path $repoRoot "Build\release\vcpkg_installed\x64-windows\Qt6\plugins"
 }
+$VcpkgBin = [System.IO.Path]::GetFullPath($VcpkgBin)
+$VcpkgQtPlugins = [System.IO.Path]::GetFullPath($VcpkgQtPlugins)
 $wix = "C:\Program Files (x86)\WiX Toolset v3.14\bin"
 $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
 

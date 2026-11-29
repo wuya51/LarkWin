@@ -130,7 +130,7 @@ foreach ($item in $assetMap) {
 if (-not $Revert) { Say "  [完成] 已复制 3 个汉化资源文件" }
 
 # ---------- 3. 后端 / CMake 补丁 ----------
-$patches = @("backend-i18n.patch", "cmake-resources.patch", "qt-ui-i18n.patch")
+$patches = @("backend-i18n.patch", "cmake-resources.patch", "qt-ui-i18n.patch", "page-card-click-win.patch")
 foreach ($patch in $patches) {
     if ($NoBackend -and $patch -eq "backend-i18n.patch") { continue }
     $patchPath = Join-Path $Overlay "patches\$patch"
