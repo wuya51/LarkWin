@@ -58,10 +58,10 @@ Section "Ladybird" SEC_MAIN
 
     ; Start Menu shortcuts
     CreateDirectory "$SMPROGRAMS\Ladybird"
-    CreateShortcut "$SMPROGRAMS\Ladybird\Ladybird.lnk" "$INSTDIR\${APP_EXE}"
+    CreateShortcut "$SMPROGRAMS\Ladybird\Ladybird.lnk" "$INSTDIR\bin\${APP_EXE}"
     CreateShortcut "$SMPROGRAMS\Ladybird\Uninstall Ladybird.lnk" "$INSTDIR\Uninstall.exe"
     ; Desktop shortcut
-    CreateShortcut "$DESKTOP\Ladybird.lnk" "$INSTDIR\${APP_EXE}"
+    CreateShortcut "$DESKTOP\Ladybird.lnk" "$INSTDIR\bin\${APP_EXE}"
 
     WriteUninstaller "$INSTDIR\Uninstall.exe"
 SectionEnd
