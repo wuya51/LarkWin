@@ -105,7 +105,7 @@ index e019de82..3dc76dff 100644
      register_interface("setLanguages"sv, [this](auto const& data) {
          set_languages(data);
      });
-+    register_interface("setUILanguage"sv, [this](auto const& data) {
++    register_interface("setUILanguage"sv, [](auto const& data) {
 +        // 前端发送 { language: "auto" | "en" | "zh-CN" }
 +        auto language = data.as_object().get_string("language"sv);
 +        if (language.has_value())
