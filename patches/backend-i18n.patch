@@ -83,7 +83,7 @@ index d58b3f41..b193701a 100644
      bool m_restore_previous_session { false };
      Vector<String> m_languages;
 +    // 界面语言: "auto" 跟随系统, "en" 英文, "zh-CN" 简体中文
-+    String m_ui_language { "auto" };
++    String m_ui_language { "auto"_string };
      bool m_translation_prefers_higher_quality { false };
  
      Appearance m_appearance;
