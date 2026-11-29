@@ -217,9 +217,9 @@ if ((Test-Path $addResources) -and (Test-Path $appIcon) -and $pythonExe) {
 }
 
 # 2f. Default first-run UI language. The NSIS wizard overwrites this file
-#     with the language the user picked; the MSI ships it as-is (zh-CN).
+#     with the language the user picked; the MSI ships it as-is (en).
 #     The browser only consults it while its own uiLanguage is still "auto".
-Set-Content -LiteralPath (Join-Path $payload "bin\ui-language.conf") -Value "zh-CN" -Encoding ASCII
+Set-Content -LiteralPath (Join-Path $payload "bin\ui-language.conf") -Value "en" -Encoding ASCII
 
 $payloadMB = [math]::Round((Get-ChildItem $payload -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1)
 Say "Runtime-only payload ready: $payloadMB MB"
@@ -294,12 +294,9 @@ if ($LASTEXITCODE -ne 0) { Die "candle failed" }
 # in sandboxed/CI environments (LGHT0217). Suppress all ICE actions; the MSI itself
 # is still produced correctly. Without this, light.exe fails and leaves a stale MSI.
 $iceArgs = @(); for ($i = 1; $i -le 105; $i++) { $iceArgs += ("-sice:ICE{0:D2}" -f $i) }
-# Localize the wizard to Simplified Chinese (default) while keeping the
-# browser itself bilingual. WixUI_zh-CN.wxl ships with WiX v3; our own wxl
-# localizes the product/feature strings.
-$locArgs = @('-cultures:zh-CN', '-loc', (Join-Path $src 'zh-CN.wxl'))
-$wixUiZh = Join-Path $wix "..\SDK\wixui\WixUI_zh-CN.wxl"
-if (Test-Path $wixUiZh) { $locArgs += @('-loc', $wixUiZh) }
+# English is the default wizard language. WixUI ships its en-US strings
+# inside WixUIExtension; our own wxl supplies the product/feature strings.
+$locArgs = @('-cultures:en-US', '-loc', (Join-Path $src 'en-US.wxl'))
 $msiPath = Join-Path $out "Ladybird-$Version-x64.msi"
 # Remove the previous MSI first (a single file, no bulk-delete guard) so a failed
 # link cannot silently leave a stale package that looks like a successful build.

@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<WixLocalization Culture="zh-CN" xmlns="http://schemas.microsoft.com/wix/2006/localization">
-  <String Id="ProductName">Ladybird 浏览器</String>
-  <String Id="DowngradeError">已安装更新版本的 Ladybird 浏览器。</String>
-  <String Id="FeatureBrowserTitle">Ladybird 浏览器</String>
-  <String Id="FeatureBrowserDesc">浏览器主程序、资源文件与 Qt 插件。安装后可在设置中切换中英文界面。</String>
-  <String Id="FeatureVcTitle">Microsoft Visual C++ 2015-2022 运行库 (x64)</String>
-  <String Id="FeatureVcDesc">Ladybird 启动所需的 C++ 运行库。系统已安装时本项灰色锁定。</String>
-</WixLocalization>

@@ -3,17 +3,17 @@
   <?define ProductVersion = "$(var.APP_VERSION)" ?>
   <?define UpgradeCode = "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}" ?>
 
-  <!-- Simplified-Chinese wizard (2052 = zh-CN). The browser itself ships both
-       languages and can be switched to English from Settings after install. -->
+  <!-- English wizard (1033 = en-US), matching the EXE installer default.
+       The browser itself ships both languages and can be switched in Settings. -->
   <Product Id="*"
            Name="!(loc.ProductName)"
-           Language="2052"
+           Language="1033"
            Version="$(var.APP_VERSION)"
            Manufacturer="Ladybird Browser"
            UpgradeCode="$(var.UpgradeCode)">
 
     <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine"
-             Languages="2052" />
+             Languages="1033" />
 
     <!-- Delete-then-install: afterInstallValidate removes the previous MSI
          build before any new file is laid down, so old and new binaries can
@@ -70,11 +70,11 @@
     <UIRef Id="WixUI_ErrorProgressText" />
     <WixVariable Id="WixUILicenseRtf" Value="..\assets\LICENSE.rtf" />
 
-    <!-- Installer language -> browser first-run UI language (zh-CN for the MSI). -->
+    <!-- Installer language -> browser first-run UI language (English for the MSI). -->
     <DirectoryRef Id="INSTALLFOLDER">
       <Component Id="InstallerUILanguage" Guid="{33333333-3333-3333-3333-333333333333}">
         <RegistryValue Root="HKLM" Key="Software\Ladybird" Name="UILanguage"
-                       Type="string" Value="zh-CN" KeyPath="yes" />
+                       Type="string" Value="en" KeyPath="yes" />
       </Component>
     </DirectoryRef>
 

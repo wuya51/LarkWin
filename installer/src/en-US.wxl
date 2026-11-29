@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<WixLocalization Culture="en-US" xmlns="http://schemas.microsoft.com/wix/2006/localization">
+  <String Id="ProductName">Ladybird Browser</String>
+  <String Id="DowngradeError">A newer version of Ladybird Browser is already installed.</String>
+  <String Id="FeatureBrowserTitle">Ladybird Browser</String>
+  <String Id="FeatureBrowserDesc">The browser, resources and Qt plugins. The interface language can be switched in Settings.</String>
+  <String Id="FeatureVcTitle">Microsoft Visual C++ 2015-2022 Runtime (x64)</String>
+  <String Id="FeatureVcDesc">Runtime libraries required to start Ladybird. Greyed out when already installed.</String>
+</WixLocalization>

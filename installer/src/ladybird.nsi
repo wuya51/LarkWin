@@ -1,6 +1,6 @@
 ﻿; Ladybird Windows installer (NSIS 3)
-; One installer ships BOTH languages. The wizard defaults to Simplified
-; Chinese and offers English; the chosen language becomes the browser's first
+; One installer ships BOTH languages. The wizard defaults to English and
+; offers Simplified Chinese; the chosen language becomes the browser's first
 ; -run UI language (all chrome: WebUI settings pages + native Qt menus).
 ; Built with: makensis.exe /DAPP_VERSION=x.y.z ladybird.nsi
 
@@ -34,10 +34,9 @@ SetCompressor /SOLID lzma
 !define MUI_UNICON "..\assets\ladybird.ico"
 
 ; Show every declared language in the language dialog, not only the OS language.
+; No registry memory: every install starts from the English default, so a
+; previous Chinese choice can never silently override it.
 !define MUI_LANGDLL_ALLLANGUAGES
-!define MUI_LANGDLL_REGISTRY_ROOT "HKLM"
-!define MUI_LANGDLL_REGISTRY_KEY "Software\Ladybird"
-!define MUI_LANGDLL_REGISTRY_VALUENAME "Installer Language"
 
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "..\assets\LICENSE.txt"
@@ -49,9 +48,10 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
-; Declare SimpChinese FIRST so a fresh install defaults to it (see .onInit).
-!insertmacro MUI_LANGUAGE "SimpChinese"
+; Declare English FIRST so a fresh install defaults to it (see .onInit).
+; Simplified Chinese stays selectable in the language dialog.
 !insertmacro MUI_LANGUAGE "English"
+!insertmacro MUI_LANGUAGE "SimpChinese"
 
 ; ---------------- Localized strings ----------------
 LangString SEC_MAIN_NAME ${LANG_ZH} "Ladybird 浏览器（必需）"
@@ -193,8 +193,9 @@ Function .onInit
     ; Upgrade policy: delete the old build first, then install this one.
     Call RemovePreviousInstall
 
-    ; No remembered choice yet -> default to Simplified Chinese.
-    StrCpy $LANGUAGE ${LANG_ZH}
+    ; No remembered choice yet -> default to English; the dialog offers
+    ; Simplified Chinese as the alternative.
+    StrCpy $LANGUAGE ${LANG_EN}
     !insertmacro MUI_LANGDLL_DISPLAY
 
     ; Detect whether VC++ 2015-2022 x64 runtime is already installed.
