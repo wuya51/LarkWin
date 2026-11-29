@@ -4,7 +4,7 @@
 
 > 本项目的原生 Windows 构建由 [WorkBuddy](https://www.workbuddy.cn) 协助完成。
 
-> 设计原则：上游 C++ / HTML 源码**保留英文原文**，简体中文只作为**数据**存在（`assets/QtI18n.h`、`assets/locales/zh-CN.js`），由 `apply-zh.ps1` 通过补丁 / 注入写入。业务逻辑里没有任何散落的中文硬编码，因此界面可以在运行时中 ↔ 英互切。
+> 设计原则：上游 C++ / HTML 源码**保留英文原文**，简体中文只作为**数据**存在（`assets/QtI18n.h`、`assets/locales/zh-CN.js`），由 `apply-zh.ps1` 通过补丁 / 注入写入。因此界面可以在运行时中 ↔ 英互切。
 
 ---
 
@@ -14,7 +14,7 @@
 | --- | --- |
 | 安装向导（EXE） | 弹出语言选择页，**默认简体中文**，可改选 English；MSI 为中文向导 |
 | 首次启动 | 采用安装时选的语言（后端 `uiLanguage` 仍为 `auto` 时生效） |
-| 安装后 | 设置页「界面语言 / Interface language」可随时切到 English 或 简体中文，**无需重装、无需重启** |
+| 安装后 | 设置页「界面语言 / Interface language」可随时切到 English 或 简体中文，**无需重启** |
 | 切换范围 | 设置页 / 汉化信息页 / 其他已汉化内部页面（WebUI）**和** Qt 原生菜单、按钮、提示、会话恢复卡片，全部同步切换 |
 
 界面语言持久化在浏览器设置里；安装向导的选择只在用户第一次改动之前作为默认值。
@@ -75,11 +75,9 @@ ladybird-zh/                       ← 本仓库（Windows 汉化 + 构建 + 打
 3. 组件页：
    - `Ladybird 浏览器（必需）` —— 浏览器本体，必选。
    - `Microsoft Visual C++ 2015-2022 运行库 (x64)` —— **默认勾选**。
-     - 系统**已安装**该运行库：本项**灰色显示、锁定勾选、无法取消**（说明已检测到）。
-     - 系统**未安装**：默认勾选，但可以点击取消。
 4. 安装完成后从桌面 / 开始菜单快捷方式启动。
 
-运行库 DLL 随包携带（约 1.6 MB），不联网、不需要另下 `vc_redist`，也不需要安装任何构建工具。Universal CRT 由 Windows 10/11 自带。安装后的 `*.exe` 带图标，右键「属性 → 详细信息」可看到版本 `1.0.0`、上游原作者 Ladybird Browser 团队、汉化作者 `wuya51` 与项目地址。
+运行库 DLL 随包携带（约 1.6 MB），不联网、不需要另下 `vc_redist`，也不需要安装任何构建工具。Universal CRT 由 Windows 10/11 自带。Ladybird浏览器由Ladybird Browser 团队开发、作者 wuya51 只构建原生 Windows的ladybird浏览器(简单汉化)。
 
 ---
 
