@@ -5,7 +5,7 @@
 .DESCRIPTION
     - 对 settings.html 做「先移除标记块、再重新注入」的幂等操作，可重复运行。
     - 从 overlay/assets 复制汉化资源到源码目录。
-    - 用 git apply --3way 应用 C++ 后端、CMake 资源注册与 Qt 原生菜单汉化补丁（已应用则跳过）。
+    - 用 git apply 应用 C++ 后端、CMake 资源注册与 Qt 运行时中英双语补丁（已应用则跳过）。
     - -Revert 可完整撤销所有注入，把仓库恢复到干净的上游状态。
 
 .EXAMPLE
@@ -129,15 +129,30 @@ foreach ($item in $assetMap) {
 }
 if (-not $Revert) { Say "  [完成] 已复制 3 个汉化资源文件" }
 
+# ---------- 2b. Qt 运行时双语字典头 ----------
+# 中文文案只存在于这个生成的数据文件里；C++ 源码保留上游英文原文。
+$qtHeader = Join-Path $Repo "UI\Qt\QtI18n.h"
+if ($Revert) {
+    if (Test-Path $qtHeader) {
+        Remove-Item -LiteralPath $qtHeader -Force
+        Say "  [撤销] 已删除 UI\Qt\QtI18n.h"
+    }
+} else {
+    $qtSrc = Join-Path $Overlay "assets\QtI18n.h"
+    if (-not (Test-Path $qtSrc)) { throw "找不到 Qt 双语字典头: $qtSrc" }
+    Copy-Item -LiteralPath $qtSrc -Destination $qtHeader -Force
+    Say "  [完成] 已复制 UI\Qt\QtI18n.h（中英字典数据 + 运行时翻译器）"
+}
+
 # ---------- 3. 后端 / CMake 补丁 ----------
-$patches = @("backend-i18n.patch", "cmake-resources.patch", "qt-ui-i18n.patch", "page-card-click-win.patch")
+$patches = @("backend-i18n.patch", "cmake-resources.patch", "qt-runtime-i18n.patch", "page-card-click-win.patch", "zh-info-page.patch")
 foreach ($patch in $patches) {
     if ($NoBackend -and $patch -eq "backend-i18n.patch") { continue }
     $patchPath = Join-Path $Overlay "patches\$patch"
     if (-not (Test-Path $patchPath)) { throw "找不到补丁: $patchPath" }
 
     if ($Revert) {
-        $code = Invoke-GitQuiet @("-C", $Repo, "apply", "-R", "--3way", $patchPath)
+        $code = Invoke-GitQuiet @("-C", $Repo, "apply", "-R", $patchPath)
         if ($code -eq 0) { Say "  [撤销] 已反向应用 $patch" }
         else { Warn "  [跳过] $patch 当前未应用" }
         continue
@@ -149,7 +164,10 @@ foreach ($patch in $patches) {
         Say "  [跳过] $patch 已应用"
         continue
     }
-    $code = Invoke-GitQuiet @("-C", $Repo, "apply", "--3way", $patchPath)
+    # Plain apply: the HTML injections always leave settings.html dirty relative
+    # to the git index, which makes --3way fail with "does not match index".
+    # Context matching (with offsets) is sufficient and survives upstream drift.
+    $code = Invoke-GitQuiet @("-C", $Repo, "apply", $patchPath)
     if ($code -ne 0) {
         throw "补丁 $patch 应用失败（上游改动冲突），请运行 git -C `"$Repo`" status 查看冲突文件"
     }

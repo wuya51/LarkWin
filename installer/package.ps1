@@ -54,6 +54,14 @@ $src = Join-Path $InstallerRoot "src"
 $out = Join-Path $InstallerRoot "out"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
+# 0. Keep the shortcut/wizard icon identical to the one embedded into the exe.
+$rootAssets = Join-Path (Split-Path -Parent $InstallerRoot) "assets"
+$sourceIcon = Join-Path $rootAssets "ladybird.ico"
+$installerIcon = Join-Path $InstallerRoot "assets\ladybird.ico"
+if (Test-Path $sourceIcon) {
+    Copy-Item -LiteralPath $sourceIcon -Destination $installerIcon -Force
+}
+
 # 1. Locate Ladybird.exe and its resource tree.
 # Ladybird finds resources at <exe-parent>/share/Lagom (see WebView/Utilities.cpp:find_prefix),
 # so the installed layout must keep bin/ and share/Lagom/ as siblings under INSTALLFOLDER.
@@ -75,7 +83,13 @@ if (-not (Test-Path $i18n)) { Die "i18n.js missing from resources; CMake resourc
 Say "zh-overlay verified: $settingsHtml"
 
 # 2. Build a RUNTIME-ONLY payload (copy file by file so debug/link artifacts are dropped).
-if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
+# Move the previous payload aside instead of bulk-deleting it: some hosts guard
+# Remove-Item -Recurse on large directories. The stale copy is git-ignored and
+# can be deleted manually; the fresh payload always has the canonical path.
+if (Test-Path $payload) {
+    $stale = Join-Path $InstallerRoot ("payload-stale-" + [DateTime]::Now.ToString("yyyyMMdd-HHmmss") + "-" + [guid]::NewGuid().ToString("N").Substring(0, 6))
+    Move-Item -LiteralPath $payload -Destination $stale
+}
 New-Item -ItemType Directory -Force -Path $payload | Out-Null
 
 # 2a. Everything under the exe's own directory goes into payload\bin\.
@@ -180,6 +194,33 @@ if (Test-Path $fixSubsystem) {
     Say "fix-subsystem.ps1 not found; packaged exe may show a console window"
 }
 
+# 2e. Embed the app icon and VERSIONINFO (author / localizer / version) into
+#     every shipped exe. Windows Explorer and "Properties -> Details" are blank
+#     otherwise. Implemented with the Win32 UpdateResource API in a standalone
+#     Python script so cloning the repo reproduces this without SDK tools.
+$addResources = Join-Path $PSScriptRoot "..\windows\add-pe-resources.py"
+$appIcon = Join-Path $PSScriptRoot "..\assets\ladybird.ico"
+$pythonExe = Get-Command python -ErrorAction SilentlyContinue
+if (-not $pythonExe) { $pythonExe = Get-Command py -ErrorAction SilentlyContinue }
+if ((Test-Path $addResources) -and (Test-Path $appIcon) -and $pythonExe) {
+    & $pythonExe.Source $addResources `
+        --bin (Join-Path $payload "bin") `
+        --icon $appIcon `
+        --version $Version `
+        --zh-author "wuya51" `
+        --url "https://github.com/wuya51/ladybird"
+    if ($LASTEXITCODE -ne 0) { Die "add-pe-resources failed" }
+    # UpdateResource rewrites the PE header; re-assert the GUI subsystem.
+    if (Test-Path $fixSubsystem) { & $fixSubsystem -BinDir (Join-Path $payload "bin") }
+} else {
+    Say "WARNING: icon/version resources not injected (python, ico or script missing)"
+}
+
+# 2f. Default first-run UI language. The NSIS wizard overwrites this file
+#     with the language the user picked; the MSI ships it as-is (zh-CN).
+#     The browser only consults it while its own uiLanguage is still "auto".
+Set-Content -LiteralPath (Join-Path $payload "bin\ui-language.conf") -Value "zh-CN" -Encoding ASCII
+
 $payloadMB = [math]::Round((Get-ChildItem $payload -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1)
 Say "Runtime-only payload ready: $payloadMB MB"
 
@@ -253,10 +294,21 @@ if ($LASTEXITCODE -ne 0) { Die "candle failed" }
 # in sandboxed/CI environments (LGHT0217). Suppress all ICE actions; the MSI itself
 # is still produced correctly. Without this, light.exe fails and leaves a stale MSI.
 $iceArgs = @(); for ($i = 1; $i -le 105; $i++) { $iceArgs += ("-sice:ICE{0:D2}" -f $i) }
+# Localize the wizard to Simplified Chinese (default) while keeping the
+# browser itself bilingual. WixUI_zh-CN.wxl ships with WiX v3; our own wxl
+# localizes the product/feature strings.
+$locArgs = @('-cultures:zh-CN', '-loc', (Join-Path $src 'zh-CN.wxl'))
+$wixUiZh = Join-Path $wix "..\SDK\wixui\WixUI_zh-CN.wxl"
+if (Test-Path $wixUiZh) { $locArgs += @('-loc', $wixUiZh) }
 $msiPath = Join-Path $out "Ladybird-$Version-x64.msi"
-& "$wix\light.exe" @('-b',$payload) $iceArgs @('-out',$msiPath,(Join-Path $src 'ladybird.wixobj'),(Join-Path $src 'payload-components.wixobj'),(Join-Path $src 'vcruntime-components.wixobj'),'-ext','WixUIExtension') | Out-Null
-# light may still exit non-zero after an unavailable ICE, but the MSI is written.
-if (-not (Test-Path $msiPath)) { Die "light failed: no MSI produced" }
+# Remove the previous MSI first (a single file, no bulk-delete guard) so a failed
+# link cannot silently leave a stale package that looks like a successful build.
+if (Test-Path $msiPath) { Remove-Item -LiteralPath $msiPath -Force }
+$lightLog = Join-Path $out "light.log"
+& "$wix\light.exe" @('-b',$payload) $iceArgs $locArgs @('-out',$msiPath,(Join-Path $src 'ladybird.wixobj'),(Join-Path $src 'payload-components.wixobj'),(Join-Path $src 'vcruntime-components.wixobj'),'-ext','WixUIExtension') 2>&1 | Tee-Object -FilePath $lightLog | Out-Null
+# light may still exit non-zero after an unavailable ICE, but the MSI written is
+# still valid; the file-existence check below is the real success criterion.
+if (-not (Test-Path $msiPath)) { Die "light failed: no MSI produced (see $lightLog)" }
 $msiMB = [math]::Round((Get-Item $msiPath).Length / 1MB, 1)
 if ($msiMB -lt 10) { Die "light produced a suspiciously small MSI ($msiMB MB)" }
 Say "MSI built: $msiMB MB"

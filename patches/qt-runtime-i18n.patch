@@ -1,0 +1,134 @@
+diff --git a/UI/Qt/Application.cpp b/UI/Qt/Application.cpp
+index e1497593..6c5392e1 100644
+--- a/UI/Qt/Application.cpp
++++ b/UI/Qt/Application.cpp
+@@ -25,6 +25,7 @@
+ #include <LibWebCommon/MimeSniff/MimeType.h>
+ #include <LibWebCommon/WebView/Utilities.h>
+ #include <LibWebView/AutocompleteService.h>
++#include <LibWebView/Settings.h>
+ #include <LibWebView/BrowserProcess.h>
+ #include <LibWebView/CanonicalTraversable.h>
+ #include <LibWebView/CrashReport.h>
+@@ -71,6 +72,7 @@
+ #include <UI/Qt/RemoteDownloads.h>
+ #include <UI/Qt/SessionStore.h>
+ #include <UI/Qt/StringUtils.h>
++#include <UI/Qt/QtI18n.h>
+ #include <UI/Qt/Tab.h>
+ #include <UI/Qt/Theme.h>
+ #include <UI/Qt/VersionPage.h>
+@@ -146,6 +148,24 @@ constexpr bool AllocatedWithSystemAllocator<QWidget> = true;
+ 
+ namespace Ladybird {
+ 
++// LADYBIRD_ZH_I18N_BEGIN
++// Runtime language switching for the Qt chrome. The observer is bound to
++// WebView::Application::settings(), which is the same settings object the
++// settings page writes to.
++class QtUILanguageObserver final : public WebView::SettingsObserver {
++    AK_ALLOC_WITH_KMALLOC;
++
++public:
++    virtual void ui_language_changed() override
++    {
++        QtI18n::the().set_from_ui_language(WebView::Application::settings().ui_language().bytes_as_string_view());
++        QtI18n::the().retranslate_all_widgets();
++    }
++};
++
++static OwnPtr<QtUILanguageObserver> s_qt_ui_language_observer;
++// LADYBIRD_ZH_I18N_END
++
+ #if !defined(Q_OS_MACOS) && !defined(Q_OS_WIN)
+ // Orca 49.7 removed support for the ~/.local/share/orca/orca-scripts/ directory as a means to directly load custom
+ // user/app-supplied scripts. We still deliver our custom script there — but to make it work, we plumb into the means
+@@ -1289,6 +1309,18 @@ void Application::create_platform_actions()
+ #ifndef LADYBIRD_HUB_IN_OWN_PROCESS
+     auto& hub = WebView::Application::the();
+ 
++    // LADYBIRD_ZH_I18N_BEGIN
++    // Honour the language chosen in the installer on first run. Once the user
++    // picks a language in the settings page, uiLanguage is no longer "auto"
++    // and the installer default stops applying.
++    auto installer_language = QtI18n::the().installer_language();
++    auto& web_view_settings = WebView::Application::settings();
++    if (!installer_language.isEmpty() && web_view_settings.ui_language().bytes_as_string_view() == "auto"sv) {
++        web_view_settings.set_ui_language(ak_string_from_qstring(installer_language));
++    }
++    QtI18n::the().set_from_ui_language(web_view_settings.ui_language().bytes_as_string_view());
++    // LADYBIRD_ZH_I18N_END
++
+     m_settings = make<WebView::Settings>(WebView::Settings::create_from_json(WebView::Application::settings().serialize_json()));
+     m_profile_is_temporary = WebView::Application::profile().is_temporary();
+     create_session_store(WebView::Application::profile().paths().data, hub.persists_sessions());
+@@ -1365,6 +1397,11 @@ void Application::will_create_event_loop(Main::Arguments& arguments)
+     qputenv("NO_AT_BRIDGE", "1");
+ #endif
+     m_application = make<LadybirdQApplication>(arguments);
++    // LADYBIRD_ZH_I18N_BEGIN
++    QtI18n::the().install_event_filter();
++    s_qt_ui_language_observer = make<QtUILanguageObserver>();
++    // LADYBIRD_ZH_I18N_END
++
+ #if defined(AK_OS_MACOS)
+     // NB: Qt owns its converters, and deletes them along with the QApplication.
+     new PNGMimeConverter;
+diff --git a/UI/Qt/BrowserWindow.cpp b/UI/Qt/BrowserWindow.cpp
+index bf9e5762..c78b31b5 100644
+--- a/UI/Qt/BrowserWindow.cpp
++++ b/UI/Qt/BrowserWindow.cpp
+@@ -32,6 +32,7 @@
+ #include <UI/Qt/RemoteDownloads.h>
+ #include <UI/Qt/SessionStore.h>
+ #include <UI/Qt/StringUtils.h>
++#include <UI/Qt/QtI18n.h>
+ #include <UI/Qt/SystemAppearance.h>
+ #if defined(AK_OS_MACOS)
+ #    include <UI/Qt/MacWindow.h>
+@@ -1513,7 +1514,7 @@ void BrowserWindow::update_menu_bar_window_control_icons()
+     auto is_maximized = this->isMaximized();
+     m_menu_bar_minimize_window_button->setIcon(create_chrome_icon(ChromeIcon::WindowMinimize, Theme::chrome_palette(*this)));
+     m_menu_bar_maximize_window_button->setIcon(create_chrome_icon(is_maximized ? ChromeIcon::WindowRestore : ChromeIcon::WindowMaximize, Theme::chrome_palette(*this)));
+-    m_menu_bar_maximize_window_button->setToolTip(is_maximized ? "Restore" : "Maximize");
++    m_menu_bar_maximize_window_button->setToolTip(QtI18n::the().qtranslate(is_maximized ? QStringLiteral("Restore") : QStringLiteral("Maximize")));
+     m_menu_bar_close_window_button->setIcon(create_chrome_icon(ChromeIcon::WindowClose, Theme::chrome_palette(*this)));
+ }
+ 
+diff --git a/UI/Qt/Menu.cpp b/UI/Qt/Menu.cpp
+index b0f0c184..fae0b9a0 100644
+--- a/UI/Qt/Menu.cpp
++++ b/UI/Qt/Menu.cpp
+@@ -11,6 +11,7 @@
+ #include <UI/Qt/ChromeStyle.h>
+ #include <UI/Qt/Icon.h>
+ #include <UI/Qt/Menu.h>
++#include <UI/Qt/QtI18n.h>
+ #include <UI/Qt/StringUtils.h>
+ #include <UI/Qt/Tab.h>
+ #include <UI/Qt/Theme.h>
+@@ -50,13 +51,13 @@ public:
+     virtual void on_text_changed(Action& action) override
+     {
+         if (m_action)
+-            m_action->setText(qstring_from_ak_string(action.text()));
++            m_action->setText(QtI18n::the().qtranslate(qstring_from_ak_string(action.text())));
+     }
+ 
+     virtual void on_tooltip_changed(Action& action) override
+     {
+         if (m_action)
+-            m_action->setToolTip(qstring_from_ak_string(action.tooltip()));
++            m_action->setToolTip(QtI18n::the().qtranslate(qstring_from_ak_string(action.tooltip())));
+     }
+ 
+     virtual void on_enabled_state_changed(Action& action) override
+@@ -457,7 +458,7 @@ void populate_session_history_traversal_menu(QMenu& menu, WebContentView& view,
+ 
+ QMenu* create_application_menu(QWidget& parent, Menu& menu)
+ {
+-    auto* application_menu = new QMenu(qstring_from_ak_string(menu.title()), &parent);
++    auto* application_menu = new QMenu(QtI18n::the().qtranslate(qstring_from_ak_string(menu.title())), &parent);
+     menu.add_observer(MenuObserver::create(menu, *application_menu));
+     add_properties(*application_menu, menu);
+     add_items_to_menu(*application_menu, menu);

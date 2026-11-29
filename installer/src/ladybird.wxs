@@ -3,30 +3,49 @@
   <?define ProductVersion = "$(var.APP_VERSION)" ?>
   <?define UpgradeCode = "{A1B2C3D4-E5F6-7890-ABCD-EF1234567890}" ?>
 
+  <!-- Simplified-Chinese wizard (2052 = zh-CN). The browser itself ships both
+       languages and can be switched to English from Settings after install. -->
   <Product Id="*"
-           Name="Ladybird Browser"
-           Language="1033"
+           Name="!(loc.ProductName)"
+           Language="2052"
            Version="$(var.APP_VERSION)"
            Manufacturer="Ladybird Browser"
            UpgradeCode="$(var.UpgradeCode)">
 
-    <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine" />
+    <Package InstallerVersion="200" Compressed="yes" InstallScope="perMachine"
+             Languages="2052" />
 
-    <MajorUpgrade DowngradeErrorMessage="A newer version of Ladybird is already installed." />
+    <MajorUpgrade DowngradeErrorMessage="!(loc.DowngradeError)" />
     <MediaTemplate EmbedCab="yes" />
 
-    <Feature Id="ProductFeature" Title="Ladybird Browser" Level="1" Absent="disallow"
-             Description="The Ladybird browser, resources and Qt plugins.">
+    <!-- Detect an already-installed VC++ 2015-2022 x64 runtime. When present
+         the runtime feature is shown greyed-out and cannot be unchecked;
+         otherwise it is checked by default but the user may uncheck it. -->
+    <Property Id="VC_RUNTIME_INSTALLED" Value="0">
+      <RegistrySearch Id="VcRuntimeInstalledSearch" Root="HKLM"
+                      Key="SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64"
+                      Name="Installed" Type="raw" Win64="yes" />
+    </Property>
+
+    <Feature Id="ProductFeature" Title="!(loc.FeatureBrowserTitle)" Level="1" Absent="disallow"
+             Description="!(loc.FeatureBrowserDesc)">
       <ComponentGroupRef Id="PayloadComponents" />
       <ComponentRef Id="ApplicationShortcut" />
       <ComponentRef Id="DesktopShortcut" />
+      <ComponentRef Id="InstallerUILanguage" />
     </Feature>
 
-    <!-- VC++ 2015-2022 runtime is required to launch Ladybird. Selected by
-         default; users can see it as a checkbox in the feature-selection page. -->
-    <Feature Id="VcRuntimeFeature" Title="Microsoft Visual C++ 2015-2022 Runtime (x64)"
-             Level="1" Description="Required runtime libraries for Ladybird to start."
-             Display="expand" Absent="allow">
+    <!-- Not installed: checked by default, user CAN uncheck it. -->
+    <Feature Id="VcRuntimeFeature" Title="!(loc.FeatureVcTitle)" Level="1"
+             Description="!(loc.FeatureVcDesc)" Display="expand" Absent="allow">
+      <Condition Level="0"><![CDATA[VC_RUNTIME_INSTALLED <> "0"]]></Condition>
+      <ComponentGroupRef Id="VcRuntimeComponents" />
+    </Feature>
+
+    <!-- Already installed: checked, greyed-out, cannot be unchecked. -->
+    <Feature Id="VcRuntimeFeatureLocked" Title="!(loc.FeatureVcTitle)" Level="1"
+             Description="!(loc.FeatureVcDesc)" Display="expand" Absent="disallow">
+      <Condition Level="0"><![CDATA[VC_RUNTIME_INSTALLED = "0"]]></Condition>
       <ComponentGroupRef Id="VcRuntimeComponents" />
     </Feature>
 
@@ -43,18 +62,24 @@
     </Directory>
 
     <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
-    <!-- FeatureTree shows a checkbox list of features (browser + VC++ runtime)
-         and still includes the DestinationFolder page for a custom path. -->
     <UIRef Id="WixUI_FeatureTree" />
     <UIRef Id="WixUI_ErrorProgressText" />
     <WixVariable Id="WixUILicenseRtf" Value="..\assets\LICENSE.rtf" />
+
+    <!-- Installer language -> browser first-run UI language (zh-CN for the MSI). -->
+    <DirectoryRef Id="INSTALLFOLDER">
+      <Component Id="InstallerUILanguage" Guid="{33333333-3333-3333-3333-333333333333}">
+        <RegistryValue Root="HKLM" Key="Software\Ladybird" Name="UILanguage"
+                       Type="string" Value="zh-CN" KeyPath="yes" />
+      </Component>
+    </DirectoryRef>
 
     <!-- Start Menu shortcut -->
     <DirectoryRef Id="ApplicationProgramsFolder">
       <Component Id="ApplicationShortcut" Guid="{11111111-1111-1111-1111-111111111111}">
         <Shortcut Id="ApplicationStartMenuShortcut"
                   Name="Ladybird"
-                  Description="Ladybird Browser"
+                  Description="!(loc.ProductName)"
                   Target="[INSTALLFOLDER]bin\Ladybird.exe"
                   WorkingDirectory="INSTALLFOLDER"
                   Icon="LadybirdIcon" />

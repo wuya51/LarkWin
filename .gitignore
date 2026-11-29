@@ -4,6 +4,7 @@ __pycache__/
 
 # Build / packaging artifacts
 installer/payload/
+installer/payload-stale-*/
 installer/out/
 installer/src/payload-components.wxs
 *.wixobj

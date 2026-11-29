@@ -1,8 +1,12 @@
-; Ladybird Windows installer (NSIS 3)
-; Supports DEFAULT install dir + CUSTOM path selection via MUI directory page.
+﻿; Ladybird Windows installer (NSIS 3)
+; One installer ships BOTH languages. The wizard defaults to Simplified
+; Chinese and offers English; the chosen language becomes the browser's first
+; -run UI language (all chrome: WebUI settings pages + native Qt menus).
 ; Built with: makensis.exe /DAPP_VERSION=x.y.z ladybird.nsi
 
 !include "MUI2.nsh"
+!include "LogicLib.nsh"
+!include "Sections.nsh"
 !include "x64.nsh"
 
 ; ---------------- Metadata ----------------
@@ -13,13 +17,13 @@ Name "Ladybird Browser"
 !define APP_NAME "Ladybird"
 !define APP_EXE "Ladybird.exe"
 !define REG_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Ladybird"
+!define LANG_ZH 2052     ; Simplified Chinese
+!define LANG_EN 1033     ; English
 
 OutFile "..\out\Ladybird-${APP_VERSION}-x64-setup.exe"
 
 ; ---------------- Default install dir + remember custom path ----------------
-; Default: C:\Program Files\Ladybird (64-bit). User can change it in the wizard.
 InstallDir "$PROGRAMFILES64\Ladybird"
-; If installed before, remember the custom path the user chose.
 InstallDirRegKey HKLM "${REG_KEY}" "InstallLocation"
 RequestExecutionLevel admin
 SetCompressor /SOLID lzma
@@ -28,6 +32,13 @@ SetCompressor /SOLID lzma
 !define MUI_ABORTWARNING
 !define MUI_ICON "..\assets\ladybird.ico"
 !define MUI_UNICON "..\assets\ladybird.ico"
+
+; Show every declared language in the language dialog, not only the OS language.
+!define MUI_LANGDLL_ALLLANGUAGES
+!define MUI_LANGDLL_REGISTRY_ROOT "HKLM"
+!define MUI_LANGDLL_REGISTRY_KEY "Software\Ladybird"
+!define MUI_LANGDLL_REGISTRY_VALUENAME "Installer Language"
+
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "..\assets\LICENSE.txt"
 !insertmacro MUI_PAGE_DIRECTORY      ; <-- custom install path page
@@ -38,12 +49,22 @@ SetCompressor /SOLID lzma
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
 
-!insertmacro MUI_LANGUAGE "English"
+; Declare SimpChinese FIRST so a fresh install defaults to it (see .onInit).
 !insertmacro MUI_LANGUAGE "SimpChinese"
+!insertmacro MUI_LANGUAGE "English"
+
+; ---------------- Localized strings ----------------
+LangString SEC_MAIN_NAME ${LANG_ZH} "Ladybird 浏览器（必需）"
+LangString SEC_MAIN_NAME ${LANG_EN} "Ladybird Browser (required)"
+LangString SEC_VC_NAME ${LANG_ZH} "Microsoft Visual C++ 2015-2022 运行库 (x64)"
+LangString SEC_VC_NAME ${LANG_EN} "Microsoft Visual C++ 2015-2022 Runtime (x64)"
+LangString DESC_MAIN ${LANG_ZH} "浏览器主程序、资源文件与 Qt 插件。安装后可在设置中切换中英文界面。"
+LangString DESC_MAIN ${LANG_EN} "Ladybird browser, resources and Qt plugins. The UI language can be switched in Settings later."
+LangString DESC_VC ${LANG_ZH} "Ladybird 启动所需的 C++ 运行库。全新系统请保持勾选；已安装时本项会灰色锁定。"
+LangString DESC_VC ${LANG_EN} "Required C++ runtime libraries. Keep selected on a clean Windows installation. Greyed out when already installed."
 
 ; ---------------- Install ----------------
-; Main browser is mandatory (SectionIn RO = read-only, always installed).
-Section "Ladybird Browser (required)" SEC_MAIN
+Section "$(SEC_MAIN_NAME)" SEC_MAIN
     SectionIn RO
     SetOutPath "$INSTDIR"
     ; Payload = Ladybird.exe + Qt/vcpkg DLLs + share resources.
@@ -51,6 +72,20 @@ Section "Ladybird Browser (required)" SEC_MAIN
     File /r /x "vcruntime" /x "vcruntime\*.*" "..\payload\*.*"
     ; App icon shipped in install dir so shortcuts can reference it
     File "..\assets\ladybird.ico"
+
+    ; ---- Record the wizard language as the browser's first-run UI language. ----
+    ; The browser reads HKLM\Software\Ladybird\UILanguage (and bin\ui-language.conf)
+    ; only while its own uiLanguage setting is still "auto"; afterwards the user's
+    ; choice in Settings takes precedence.
+    ${If} $LANGUAGE == ${LANG_ZH}
+        StrCpy $0 "zh-CN"
+    ${Else}
+        StrCpy $0 "en"
+    ${EndIf}
+    WriteRegStr HKLM "Software\Ladybird" "UILanguage" "$0"
+    FileOpen $1 "$INSTDIR\bin\ui-language.conf" w
+    FileWrite $1 "$0"
+    FileClose $1
 
     ; Write uninstall info (records InstallLocation so custom path is remembered)
     WriteRegStr HKLM "${REG_KEY}" "DisplayName" "Ladybird Browser"
@@ -73,8 +108,10 @@ Section "Ladybird Browser (required)" SEC_MAIN
 SectionEnd
 
 ; VC++ 2015-2022 runtime (x64): required for Ladybird.exe / Qt6 DLLs to start.
-; Checked by default so a clean Windows machine works out of the box.
-Section "Microsoft Visual C++ 2015-2022 Runtime (x64) - required" SEC_VC
+; Checked by default so a clean Windows machine works out of the box. When the
+; runtime is already installed, .onInit makes this section read-only (greyed
+; out, cannot be unchecked); otherwise it stays checked but can be unchecked.
+Section "$(SEC_VC_NAME)" SEC_VC
     SetOutPath "$INSTDIR\bin"
     File "..\payload\vcruntime\vcruntime140.dll"
     File "..\payload\vcruntime\vcruntime140_1.dll"
@@ -86,17 +123,48 @@ SectionEnd
 
 ; ---------------- Component descriptions ----------------
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_MAIN} "Ladybird browser, resources and Qt plugins."
-  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_VC} "Required C++ runtime libraries. Keep selected on a clean Windows installation."
+  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_MAIN} "$(DESC_MAIN)"
+  !insertmacro MUI_DESCRIPTION_TEXT ${SEC_VC} "$(DESC_VC)"
 !insertmacro MUI_FUNCTION_DESCRIPTION_END
 
 ; ---------------- Uninstall ----------------
 Section "Uninstall"
     Delete "$INSTDIR\Uninstall.exe"
+    Delete "$INSTDIR\bin\ui-language.conf"
     RMDir /r "$INSTDIR"
     Delete "$SMPROGRAMS\Ladybird\Ladybird.lnk"
     Delete "$SMPROGRAMS\Ladybird\Uninstall Ladybird.lnk"
     RMDir "$SMPROGRAMS\Ladybird"
     Delete "$DESKTOP\Ladybird.lnk"
     DeleteRegKey HKLM "${REG_KEY}"
+    DeleteRegValue HKLM "Software\Ladybird" "UILanguage"
 SectionEnd
+
+; ---------------- Init: language dialog + grey-out logic ----------------
+; Kept AFTER the MUI_LANGUAGE / Section declarations because NSIS resolves
+; ${MUI_LANGDLL_*} and ${SEC_VC} at compile time, in source order.
+Function .onInit
+    ; No remembered choice yet -> default to Simplified Chinese.
+    StrCpy $LANGUAGE ${LANG_ZH}
+    !insertmacro MUI_LANGDLL_DISPLAY
+
+    ; Detect whether VC++ 2015-2022 x64 runtime is already installed.
+    StrCpy $0 0
+    ClearErrors
+    ReadRegDWORD $0 HKLM "SOFTWARE\Microsoft\VisualStudio\14.0\VC\Runtimes\X64" "Installed"
+    IfErrors 0 +2
+    StrCpy $0 0
+    ; Registry may be absent on older setups; fall back to the System32 DLL.
+    ${If} $0 != 1
+        IfFileExists "$SYSDIR\vcruntime140.dll" 0 +2
+        StrCpy $0 1
+    ${EndIf}
+
+    ${If} $0 == 1
+        ; Already installed: keep it selected, but lock the checkbox (grey).
+        SectionGetFlags ${SEC_VC} $1
+        IntOp $1 $1 | ${SF_SELECTED}
+        IntOp $1 $1 | ${SF_RO}
+        SectionSetFlags ${SEC_VC} $1
+    ${EndIf}
+FunctionEnd
