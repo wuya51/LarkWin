@@ -1,9 +1,17 @@
-# Package Ladybird Windows build into MSI + EXE installers (both support custom install path)
+# Package a Ladybird Windows build into compact MSI + EXE installers.
+# Both installers support a custom install path and ship RUNTIME FILES ONLY
+# (no PDB debug symbols, no static libs, no build tools) to keep size small.
+#
 # Usage:
-#   powershell -ExecutionPolicy Bypass -File package.ps1 -Version 1.0.0 -BuildDir E:\ladybird\repo\Build\release\bin
+#   powershell -ExecutionPolicy Bypass -File package.ps1 -Version 1.0.0 `
+#       -BuildDir E:\ladybird\repo\Build\release\bin `
+#       -VcpkgBin E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\bin `
+#       -VcpkgQtPlugins E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\Qt6\plugins
 param(
     [string]$Version = "1.0.0",
     [string]$BuildDir = "E:\ladybird\repo\Build\release\bin",
+    [string]$VcpkgBin = "E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\bin",
+    [string]$VcpkgQtPlugins = "E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\Qt6\plugins",
     [string]$InstallerRoot = "E:\ladybird\installer"
 )
 
@@ -11,8 +19,19 @@ $ErrorActionPreference = "Stop"
 $wix = "C:\Program Files (x86)\WiX Toolset v3.14\bin"
 $makensis = "C:\Program Files (x86)\NSIS\makensis.exe"
 
+# Extensions that are never needed at runtime. Excluding these is what keeps
+# the installer small: a full build dir can be >1 GB, the runtime is ~100 MB.
+$ExcludeExt = @('.pdb', '.lib', '.exp', '.ilk', '.idb', '.obj', '.o',
+                '.pch', '.tlog', '.cmake', '.mak', '.ninja', '.a')
+$ExcludeNames = @('CMakeCache.txt', 'cmake_install.cmake', 'install_manifest.txt')
+
 function Say($m) { Write-Host $m -ForegroundColor Cyan }
 function Die($m) { Write-Host $m -ForegroundColor Red; throw $m }
+function Test-RuntimeFile($f) {
+    if ($ExcludeExt -contains $f.Extension.ToLowerInvariant()) { return $false }
+    if ($ExcludeNames -contains $f.Name) { return $false }
+    return $true
+}
 
 $payload = Join-Path $InstallerRoot "payload"
 $src = Join-Path $InstallerRoot "src"
@@ -33,13 +52,50 @@ $i18n = Get-ChildItem $payloadDir -Filter "i18n.js" -Recurse -ErrorAction Silent
 if (-not $i18n) { Die "i18n.js missing from payload; CMake resources patch was not applied" }
 Say "zh-overlay verified: $($zhMarkers[0].FullName)"
 
-# 2. Copy build output into payload (exe + Qt/vcpkg DLLs + share resources)
+# 2. Build a RUNTIME-ONLY payload (copy file by file so debug/link artifacts are dropped).
 if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
-Copy-Item -Path $payloadDir -Destination $payload -Recurse -Force
-Say "Payload copied"
+New-Item -ItemType Directory -Force -Path $payload | Out-Null
+
+# 2a. Everything under the exe's own directory (exe + resources + any DLLs CMake placed here).
+Get-ChildItem $payloadDir -Recurse -File -ErrorAction SilentlyContinue |
+    Where-Object { Test-RuntimeFile $_ } |
+    ForEach-Object {
+        $rel = $_.FullName.Substring($payloadDir.Length).TrimStart('\', '/')
+        $dst = Join-Path $payload $rel
+        $dstDir = Split-Path -Parent $dst
+        if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Force -Path $dstDir | Out-Null }
+        Copy-Item -LiteralPath $_.FullName -Destination $dst -Force
+    }
+
+# 2b. Fill in any vcpkg runtime DLLs not already next to the exe
+#     (VCPKG_APPLOCAL_DEPS normally copies them; be defensive).
+if (Test-Path $VcpkgBin) {
+    Get-ChildItem $VcpkgBin -File -Filter "*.dll" -ErrorAction SilentlyContinue |
+        ForEach-Object {
+            $dst = Join-Path $payload $_.Name
+            if (-not (Test-Path $dst)) { Copy-Item -LiteralPath $_.FullName -Destination $dst -Force }
+        }
+}
+
+# 2c. Qt runtime plugins (platforms/qwindows.dll, imageformats, tls, styles ...).
+#     Only the DLLs - never the 40+ MB of plugin PDBs.
+if (Test-Path $VcpkgQtPlugins) {
+    Get-ChildItem $VcpkgQtPlugins -Recurse -File -Filter "*.dll" -ErrorAction SilentlyContinue |
+        ForEach-Object {
+            $rel = $_.FullName.Substring($VcpkgQtPlugins.Length).TrimStart('\', '/')
+            $dst = Join-Path $payload (Join-Path "plugins" $rel)
+            $dstDir = Split-Path -Parent $dst
+            if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Force -Path $dstDir | Out-Null }
+            if (-not (Test-Path $dst)) { Copy-Item -LiteralPath $_.FullName -Destination $dst -Force }
+        }
+}
+
+$payloadMB = [math]::Round((Get-ChildItem $payload -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1)
+Say "Runtime-only payload ready: $payloadMB MB"
 
 # 3. Harvest payload for WiX
 & "$wix\heat.exe" dir $payload @('-ag','-scom','-sreg','-sfrag','-srd','-cg','PayloadComponents','-dr','INSTALLFOLDER','-out',(Join-Path $src 'payload-components.wxs')) | Out-Null
+if ($LASTEXITCODE -ne 0) { Die "heat failed" }
 Say "WiX components harvested"
 
 # 4. Build MSI

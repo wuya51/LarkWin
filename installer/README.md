@@ -30,10 +30,20 @@ installer/
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\package.ps1 `
   -Version 1.0.0 `
-  -BuildDir "E:\ladybird\repo\Build\release\bin"
+  -BuildDir "E:\ladybird\repo\Build\release\bin" `
+  -VcpkgBin "E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\bin" `
+  -VcpkgQtPlugins "E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\Qt6\plugins"
 ```
 
-脚本会先校验构建产物确实包含汉化（`settings.html` 注入标记 + `i18n.js`），再定位 `Ladybird.exe` → 复制整个产物目录到 `payload/` → 用 `heat` 刷新 WiX 清单 → 编译 MSI → 编译 EXE。
+也可以直接跑上层的一键脚本（自动定位这些路径）：`windows\build-windows.ps1`。
+
+脚本会先校验构建产物确实包含汉化（`settings.html` 注入标记 + `i18n.js`），再定位 `Ladybird.exe`，然后**只采集运行时最小集**到 `payload/`：
+
+- exe 目录下的 exe / DLL / 资源（逐文件复制，跳过 `.pdb/.lib/.exp/.obj/...`）
+- vcpkg `bin/` 中尚未复制到 exe 旁的 DLL
+- Qt `plugins/` 下的运行时插件 DLL（`qwindows.dll`、imageformats、tls 等）
+
+最后用 `heat` 刷新 WiX 清单 → 编译 MSI → 编译 EXE。这样生成的包约 60–100 MB，而不是把 1.2 GB 的构建目录整个打进去。
 
 ## 自定义安装路径如何工作
 

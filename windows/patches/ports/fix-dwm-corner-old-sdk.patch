@@ -1,0 +1,26 @@
+diff --git a/src/plugins/styles/modernwindows/qwindows11style.cpp b/src/plugins/styles/modernwindows/qwindows11style.cpp
+index 376fccf..0b63d0f 100644
+--- a/src/plugins/styles/modernwindows/qwindows11style.cpp
++++ b/src/plugins/styles/modernwindows/qwindows11style.cpp
+@@ -2853,18 +2853,13 @@ void QWindows11Style::dwmSetWindowCornerPreference(const QWidget *widget, bool b
+     Q_D(const QWindows11Style);
+     if (!d->nativeRoundedTopLevelWindows)
+         return;
+-#ifdef Q_CC_MSVC
+-    static constexpr auto dmwmaWindowCornerPreference = DWMWA_WINDOW_CORNER_PREFERENCE;
+-    static constexpr auto dwmcpRound = DWMWCP_ROUND;
+-    static constexpr auto dwmcpRoundSmall = DWMWCP_ROUNDSMALL;
+-    static constexpr auto dwmcpDefault = DWMWCP_DEFAULT;
+-#else
+-    // MinGW 13.1.0 does not provide this
++// Use stable numeric DWM values. Older Windows SDKs (e.g. 10.0.19041.0)
++// do not declare the Win11 corner-preference enums, and clang-cl defines
++// Q_CC_MSVC even when building against those older SDK headers.
+     static constexpr auto dmwmaWindowCornerPreference = 33;
+     static constexpr auto dwmcpRound = 2;
+     static constexpr auto dwmcpRoundSmall = 3;
+     static constexpr auto dwmcpDefault = 0;
+-#endif
+     if (widget && widget->isWindow() && widget->testAttribute(Qt::WA_WState_Created)
+         && !widget->windowFlags().testFlag(Qt::FramelessWindowHint)) {
+         const auto window = widget->windowHandle();
