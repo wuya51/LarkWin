@@ -28,11 +28,15 @@ installer/
 ## 打包流程（构建成功后执行）
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File .\package.ps1 -Version 1.0.0
+```
+
+所有路径都从脚本位置自动推导（ Ladybird 源码默认在同级 `..\repo`，vcpkg 目录从 `BuildDir` 反推）。如果源码在别处，才需要显式覆盖：
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\package.ps1 `
   -Version 1.0.0 `
-  -BuildDir "E:\ladybird\repo\Build\release\bin" `
-  -VcpkgBin "E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\bin" `
-  -VcpkgQtPlugins "E:\ladybird\repo\Build\release\vcpkg_installed\x64-windows\Qt6\plugins"
+  -BuildDir "D:\ladybird-official\Build\release\bin"
 ```
 
 也可以直接跑上层的一键脚本（自动定位这些路径）：`windows\build-windows.ps1`。

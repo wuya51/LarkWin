@@ -133,15 +133,20 @@ bash ./apply-zh.sh --repo ../ladybird
 本仓库提供一条**可复现**的 Windows 原生构建流水线：自动探测本机 VS / Windows SDK / LLVM，注入构建修复，编译 Ladybird 本体，最后打包成**精简**的 MSI / EXE。
 
 ```powershell
+powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.0
+```
+
+脚本默认使用与本仓库同级的 `..\repo` 作为 Ladybird 源码目录；如果你的源码在别处，用 `-RepoDir` 指定即可（任意盘符都行）：
+
+```powershell
 powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 `
-  -RepoDir E:\ladybird\repo -Version 1.0.0
+  -RepoDir D:\ladybird-official -Version 1.0.0
 ```
 
 只想重新打包（已有 `Build\release\bin\Ladybird.exe`）：
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 `
-  -RepoDir E:\ladybird\repo -SkipBuild
+powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -SkipBuild
 ```
 
 输出（`installer\out\`）：
@@ -161,15 +166,16 @@ powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 `
 
 `build-windows.ps1` 会依次：
 
-1. 用 `vswhere` 定位 VS，进入 `vcvars64` 环境；
-2. `apply_build_fixes.py` 把本仓库固化的 7 个 **overlay ports**（harfbuzz / qtbase / pthreads / openssl / skia / icu / ffmpeg 的 Windows 修复）合并进 Ladybird 源码树，并向 vcpkg 工具链注入 SDK / MT / INCLUDE / LIBPATH 修复——**全部自动探测本机环境，无硬编码路径，且幂等**；
-3. 首次运行先 bootstrap vcpkg，再正式构建 `ladybird` 目标；
-4. `package.ps1` 采集**运行时最小集**打包。
+1. 用 `apply-zh.ps1` 把本仓库的汉化资源（设置页语言选择框、`assets/`、`snippets/`、`patches/`）幂等注入 Ladybird 源码树；
+2. 用 `vswhere` 定位 VS，进入 `vcvars64` 环境；
+3. `apply_build_fixes.py` 把本仓库固化的 7 个 **overlay ports**（harfbuzz / qtbase / pthreads / openssl / skia / icu / ffmpeg 的 Windows 修复）合并进 Ladybird 源码树，并向 vcpkg 工具链注入 SDK / MT / INCLUDE / LIBPATH 修复——**全部自动探测本机环境，无硬编码路径，且幂等**；
+4. 首次运行先 bootstrap vcpkg，再正式构建 `ladybird` 目标；
+5. `package.ps1` 从构建产物自动推导路径，采集**运行时最小集**打包。
 
 可单独重跑环境准备（幂等）：
 
 ```powershell
-python .\windows\apply_build_fixes.py --ladybird E:\ladybird\repo
+python .\windows\apply_build_fixes.py --ladybird ..\repo
 ```
 
 ### 安装包为什么小

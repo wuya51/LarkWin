@@ -3,9 +3,9 @@
   One-stop native Windows build for Ladybird (zh overlay) + compact MSI/EXE.
 
 .DESCRIPTION
-  Automatically detects Visual Studio / Windows SDK / LLVM, prepares the build
-  tree (overlay ports + vcpkg toolchain fixes), builds Ladybird.exe, then packs
-  a runtime-only MSI + EXE installer.
+  Applies the zh localization overlay, automatically detects Visual Studio /
+  Windows SDK / LLVM, prepares the build tree (overlay ports + vcpkg toolchain
+  fixes), builds Ladybird.exe, then packs a runtime-only MSI + EXE installer.
 
   This is theWindows-native route, which upstream marks experimental. If it
   fails on a dependency you can still use the official WSL2 route for the
@@ -22,7 +22,7 @@
   Skip compilation and only (re)package from an existing build output.
 
 .EXAMPLE
-  powershell -ExecutionPolicy Bypass -File .\build-windows.ps1 -RepoDir E:\ladybird\repo
+  powershell -ExecutionPolicy Bypass -File .\build-windows.ps1 -RepoDir D:\ladybird-official
 #>
 param(
     [string]$RepoDir = "",
@@ -44,6 +44,17 @@ if (-not $RepoDir) { $RepoDir = (Resolve-Path (Join-Path $Here "..\..\repo")).Pa
 $RepoDir = (Resolve-Path $RepoDir).Path
 if (-not (Test-Path (Join-Path $RepoDir "Meta\ladybird.py"))) { Die "Not a Ladybird repo: $RepoDir" }
 Say "Ladybird repo: $RepoDir"
+
+# ------------------------------------------------------------------ apply zh overlay
+# The localization source (assets/, snippets/, patches/, apply-zh.ps1) lives in
+# this repo. It must be applied to the upstream Ladybird tree BEFORE building,
+# otherwise the MSI/EXE would be an untranslated upstream build.
+Say "Applying zh overlay (settings page + backend patches)..."
+try {
+    & (Join-Path $Root "apply-zh.ps1") -Repo $RepoDir
+} catch {
+    Die "apply-zh.ps1 failed: $_"
+}
 
 # ------------------------------------------------------------------ detect VS via vswhere
 $vswhere = Join-Path ${env:ProgramFiles(x86)} "Microsoft Visual Studio\Installer\vswhere.exe"
@@ -118,7 +129,13 @@ if (-not $SkipBuild) {
 $buildBin = Join-Path $RepoDir "Build\release\bin"
 if (-not (Test-Path $buildBin)) { Die "Build output not found: $buildBin" }
 Say "Packaging compact installers from $buildBin ..."
-& (Join-Path $Root "installer\package.ps1") -Version $Version -BuildDir $buildBin -InstallerRoot (Join-Path $Root "installer")
+$vcpkgRoot = Join-Path $RepoDir "Build\release\vcpkg_installed\x64-windows"
+& (Join-Path $Root "installer\package.ps1") `
+    -Version $Version `
+    -BuildDir $buildBin `
+    -VcpkgBin (Join-Path $vcpkgRoot "bin") `
+    -VcpkgQtPlugins (Join-Path $vcpkgRoot "Qt6\plugins") `
+    -InstallerRoot (Join-Path $Root "installer")
 if ($LASTEXITCODE -ne 0) { Die "Packaging failed" }
 
 Say "=== Done. Installers in $(Join-Path $Root 'installer\out') ==="
