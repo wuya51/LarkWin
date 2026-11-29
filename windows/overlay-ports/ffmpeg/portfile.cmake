@@ -10,7 +10,6 @@ vcpkg_from_github(
         0005-fix-nasm.patch
         0007-fix-lib-naming.patch
         0013-define-WINVER.patch
-        0024-fix-osx-host-c11.patch
         0040-ffmpeg-add-av_stream_get_first_dts-for-chromium.patch # Do not remove this patch. It is required by chromium
         0045-use-prebuilt-bin2c.patch
         0046-fix-msvc-detection.patch
