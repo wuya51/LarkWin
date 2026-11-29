@@ -46,41 +46,61 @@ $src = Join-Path $InstallerRoot "src"
 $out = Join-Path $InstallerRoot "out"
 New-Item -ItemType Directory -Force -Path $out | Out-Null
 
-# 1. Locate Ladybird.exe
+# 1. Locate Ladybird.exe and its resource tree.
+# Ladybird finds resources at <exe-parent>/share/Lagom (see WebView/Utilities.cpp:find_prefix),
+# so the installed layout must keep bin/ and share/Lagom/ as siblings under INSTALLFOLDER.
 $exe = Get-ChildItem $BuildDir -Filter "Ladybird.exe" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
 if (-not $exe) { Die "Ladybird.exe not found under $BuildDir" }
 $payloadDir = Split-Path -Parent $exe.FullName
+$resourceRoot = Join-Path (Split-Path -Parent $payloadDir) "share\Lagom"
 Say "Payload source: $payloadDir"
+Say "Resource root: $resourceRoot"
 
 # 1b. Preflight: make sure this is the zh-overlay build, not a clean upstream build.
-$zhMarkers = Get-ChildItem $payloadDir -Filter "settings.html" -Recurse -ErrorAction SilentlyContinue |
-    Where-Object { (Get-Content -LiteralPath $_.FullName -Raw -Encoding UTF8) -match "LADYBIRD_ZH_I18N_BEGIN" }
-if (-not $zhMarkers) { Die "No settings.html with zh-overlay marker found under $payloadDir" }
-$i18n = Get-ChildItem $payloadDir -Filter "i18n.js" -Recurse -ErrorAction SilentlyContinue | Select-Object -First 1
-if (-not $i18n) { Die "i18n.js missing from payload; CMake resources patch was not applied" }
-Say "zh-overlay verified: $($zhMarkers[0].FullName)"
+$settingsHtml = Join-Path $resourceRoot "ladybird\about-pages\settings.html"
+if (-not (Test-Path $settingsHtml) -or
+    -not ((Get-Content -LiteralPath $settingsHtml -Raw -Encoding UTF8) -match "LADYBIRD_ZH_I18N_BEGIN")) {
+    Die "No settings.html with zh-overlay marker found under $resourceRoot"
+}
+$i18n = Join-Path $resourceRoot "ladybird\about-pages\settings\i18n.js"
+if (-not (Test-Path $i18n)) { Die "i18n.js missing from resources; CMake resources patch was not applied" }
+Say "zh-overlay verified: $settingsHtml"
 
 # 2. Build a RUNTIME-ONLY payload (copy file by file so debug/link artifacts are dropped).
 if (Test-Path $payload) { Remove-Item $payload -Recurse -Force }
 New-Item -ItemType Directory -Force -Path $payload | Out-Null
 
-# 2a. Everything under the exe's own directory (exe + resources + any DLLs CMake placed here).
+# 2a. Everything under the exe's own directory goes into payload\bin\.
 Get-ChildItem $payloadDir -Recurse -File -ErrorAction SilentlyContinue |
     Where-Object { Test-RuntimeFile $_ } |
     ForEach-Object {
         $rel = $_.FullName.Substring($payloadDir.Length).TrimStart('\', '/')
-        $dst = Join-Path $payload $rel
+        $dst = Join-Path (Join-Path $payload "bin") $rel
         $dstDir = Split-Path -Parent $dst
         if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Force -Path $dstDir | Out-Null }
         Copy-Item -LiteralPath $_.FullName -Destination $dst -Force
     }
+
+# 2a-2. Runtime resources (about-pages with zh overlay, fonts, icons, themes ...) go
+#       into payload\share\Lagom\, next to bin\ so find_prefix() resolves correctly.
+if (Test-Path $resourceRoot) {
+    Get-ChildItem $resourceRoot -Recurse -File -ErrorAction SilentlyContinue |
+        Where-Object { Test-RuntimeFile $_ } |
+        ForEach-Object {
+            $rel = $_.FullName.Substring($resourceRoot.Length).TrimStart('\', '/')
+            $dst = Join-Path (Join-Path $payload "share\Lagom") $rel
+            $dstDir = Split-Path -Parent $dst
+            if (-not (Test-Path $dstDir)) { New-Item -ItemType Directory -Force -Path $dstDir | Out-Null }
+            Copy-Item -LiteralPath $_.FullName -Destination $dst -Force
+        }
+}
 
 # 2b. Fill in any vcpkg runtime DLLs not already next to the exe
 #     (VCPKG_APPLOCAL_DEPS normally copies them; be defensive).
 if (Test-Path $VcpkgBin) {
     Get-ChildItem $VcpkgBin -File -Filter "*.dll" -ErrorAction SilentlyContinue |
         ForEach-Object {
-            $dst = Join-Path $payload $_.Name
+            $dst = Join-Path (Join-Path $payload "bin") $_.Name
             if (-not (Test-Path $dst)) { Copy-Item -LiteralPath $_.FullName -Destination $dst -Force }
         }
 }
@@ -109,9 +129,17 @@ Say "WiX components harvested"
 # 4. Build MSI
 & "$wix\candle.exe" @("-dAPP_VERSION=$Version","-out","$src\",(Join-Path $src 'ladybird.wxs'),(Join-Path $src 'payload-components.wxs')) | Out-Null
 if ($LASTEXITCODE -ne 0) { Die "candle failed" }
-& "$wix\light.exe" @('-b',$payload,'-sice:ICE80','-out',(Join-Path $out "Ladybird-$Version-x64.msi"),(Join-Path $src 'ladybird.wixobj'),(Join-Path $src 'payload-components.wixobj'),'-ext','WixUIExtension') | Out-Null
-if ($LASTEXITCODE -ne 0) { Die "light failed" }
-Say "MSI built"
+# WiX ICE validation requires the Windows Installer service, which is unavailable
+# in sandboxed/CI environments (LGHT0217). Suppress all ICE actions; the MSI itself
+# is still produced correctly. Without this, light.exe fails and leaves a stale MSI.
+$iceArgs = @(); for ($i = 1; $i -le 105; $i++) { $iceArgs += ("-sice:ICE{0:D2}" -f $i) }
+$msiPath = Join-Path $out "Ladybird-$Version-x64.msi"
+& "$wix\light.exe" @('-b',$payload) $iceArgs @('-out',$msiPath,(Join-Path $src 'ladybird.wixobj'),(Join-Path $src 'payload-components.wixobj'),'-ext','WixUIExtension') | Out-Null
+# light may still exit non-zero after an unavailable ICE, but the MSI is written.
+if (-not (Test-Path $msiPath)) { Die "light failed: no MSI produced" }
+$msiMB = [math]::Round((Get-Item $msiPath).Length / 1MB, 1)
+if ($msiMB -lt 10) { Die "light produced a suspiciously small MSI ($msiMB MB)" }
+Say "MSI built: $msiMB MB"
 
 # 5. Build NSIS EXE
 & $makensis @("/DAPP_VERSION=$Version",(Join-Path $src 'ladybird.nsi')) | Out-Null

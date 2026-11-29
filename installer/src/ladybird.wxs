@@ -44,7 +44,7 @@
         <Shortcut Id="ApplicationStartMenuShortcut"
                   Name="Ladybird"
                   Description="Ladybird Browser"
-                  Target="[INSTALLFOLDER]Ladybird.exe"
+                  Target="[INSTALLFOLDER]bin\Ladybird.exe"
                   WorkingDirectory="INSTALLFOLDER" />
         <RemoveFolder Id="CleanUpShortCut" Directory="ApplicationProgramsFolder" On="uninstall" />
         <RegistryValue Root="HKCU" Key="Software\Ladybird" Name="installed" Type="integer" Value="1" KeyPath="yes" />
@@ -56,7 +56,7 @@
       <Component Id="DesktopShortcut" Guid="{22222222-2222-2222-2222-222222222222}">
         <Shortcut Id="DesktopShortcutFile"
                   Name="Ladybird"
-                  Target="[INSTALLFOLDER]Ladybird.exe"
+                  Target="[INSTALLFOLDER]bin\Ladybird.exe"
                   WorkingDirectory="INSTALLFOLDER" />
         <RegistryValue Root="HKCU" Key="Software\Ladybird" Name="desktop" Type="integer" Value="1" KeyPath="yes" />
       </Component>
