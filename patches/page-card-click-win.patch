@@ -1,0 +1,16 @@
+diff --git a/UI/Qt/PageCard.cpp b/UI/Qt/PageCard.cpp
+--- a/UI/Qt/PageCard.cpp
++++ b/UI/Qt/PageCard.cpp
+@@ -32,7 +32,11 @@ PageCard::PageCard(QWidget& parent, QString const& title, QString const& text, V
+ {
+     setObjectName("LadybirdPageCard");
+     setAccessibleName(title);
+-#if defined(AK_OS_MACOS)
++#if defined(AK_OS_MACOS) || defined(Q_OS_WIN)
++    // On Windows the page is presented by a native D3D11 widget that owns its own HWND. A plain QWidget card would
++    // be painted into the parent backing store underneath that HWND, which swallows clicks on the card's buttons.
++    // Make the card a native child too, so raising it places it above the page's window. This mirrors the macOS
++    // AppKit view hierarchy and makes the "Not now" / "Restore tabs" buttons clickable after an unclean exit.
+     setAttribute(Qt::WA_DontCreateNativeAncestors);
+     setAttribute(Qt::WA_NativeWindow);
+ #endif
