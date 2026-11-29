@@ -39,6 +39,21 @@ function Say($m) { Write-Host "[build] $m" -ForegroundColor Cyan }
 function Warn($m) { Write-Host "[warn] $m" -ForegroundColor Yellow }
 function Die($m) { Write-Host "[ERROR] $m" -ForegroundColor Red; throw $m }
 
+# ------------------------------------------------------------------ bootstrap tools
+# Detect required build/packaging tools and install anything missing from the
+# vendors' official sites. Idempotent: present tools are detected and skipped.
+Say "Bootstrapping toolchain (auto-detect and install missing tools)..."
+$bootstrap = Join-Path $Here "bootstrap-tools.ps1"
+if (Test-Path $bootstrap) {
+    try {
+        & $bootstrap
+    } catch {
+        Die "bootstrap-tools.ps1 failed: $_"
+    }
+} else {
+    Warn "bootstrap-tools.ps1 not found; assuming tools are preinstalled"
+}
+
 # ------------------------------------------------------------------ locate repo
 if (-not $RepoDir) { $RepoDir = (Resolve-Path (Join-Path $Here "..\..\repo")).Path }
 $RepoDir = (Resolve-Path $RepoDir).Path

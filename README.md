@@ -4,7 +4,7 @@
 
 官方源码仓库保持干净，所有汉化与 Windows 构建修复都放在本仓库里，通过脚本幂等注入。
 
-> 范围说明：目前只汉化 `about:settings` 设置页。Qt 菜单、标签页工具栏、其他内部页面（历史 / 下载 / 书签等）仍为英文。
+> 范围说明：汉化覆盖 `about:settings` 设置页与 Qt 原生菜单（新建标签页 / 设置 / 下载 / 退出等）。菜单中文由编译期补丁替换，固定为中文；设置页里的 Interface language 只作用于设置页本身。其他内部页面（历史 / 下载 / 书签等）仍为英文。
 
 ---
 
@@ -26,7 +26,8 @@ ladybird-zh/                       ← 本仓库（Windows 汉化 + 构建 + 打
 │   ├── language-select.html       ← 语言下拉框 HTML 片段
 │   └── script-tags.html           ← i18n 脚本引入片段
 ├── windows/                       ← Windows 原生构建 + 复现工具链
-│   ├── build-windows.ps1          ← 一键构建 + 打包入口
+│   ├── bootstrap-tools.ps1        ← 环境自举：检测缺失工具并从官网自动安装
+│   ├── build-windows.ps1          ← 一键构建 + 打包入口（自动调用自举脚本）
 │   ├── apply_build_fixes.py       ← 幂等注入 overlay ports + vcpkg 工具链修复
 │   └── overlay-ports/             ← 7 个 Windows 修复 port
 └── installer/                     ← 精简 MSI / EXE 打包脚本
@@ -36,13 +37,23 @@ ladybird-zh/                       ← 本仓库（Windows 汉化 + 构建 + 打
 
 ---
 
-## 前置要求
+## 前置要求（无需手动安装）
 
-- **Visual Studio 2022**（Community / Build Tools 均可，需勾选 C++ 桌面开发组件）
-- **Windows 10 SDK**（脚本自动探测已安装版本，推荐 `10.0.19041.0`）
-- **LLVM / clang-cl**（`clang-cl.exe`、`llvm-rc.exe`，需在 PATH 中）
-- **CMake 3.30+**、**Ninja**、**Python 3**、**Git**
-- 打包额外需要 **WiX Toolset v3.14** 和 **NSIS 3**（仅需打包时）
+**只需要 Python 之外的环境由脚本自动处理。** 一键脚本会先运行 `windows/bootstrap-tools.ps1`：逐个检测下列工具，缺哪个就**从官网直链下载并静默安装**（VS 会自动勾选 C++ 桌面开发工作负载与 Windows 11 SDK），已装的自动跳过、不会覆盖：
+
+- Visual Studio 2022（Community / Build Tools，含 C++ 桌面开发工作负载）
+- Windows SDK（随 VS 工作负载一起装）
+- LLVM / clang-cl（`clang-cl.exe`、`llvm-rc.exe`）
+- CMake、Ninja、Python 3、Git
+- 打包额外需要 WiX Toolset v3.14 与 NSIS 3（用 `-SkipPackagingTools` 可跳过）
+
+想先看看缺什么而不安装，可单独运行检测模式：
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\windows\bootstrap-tools.ps1 -CheckOnly
+```
+
+> 说明：安装 VS 等系统级工具会触发 UAC 提权，请允许。安装路径全部走各工具官方默认位置，不依赖任何固定盘符。如果所在网络访问 GitHub / 官网受限，可自行装好对应工具再跑一键脚本，脚本会检测到并跳过。
 
 ---
 
@@ -94,6 +105,7 @@ powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -SkipBuild
 
 `build-windows.ps1` 会依次：
 
+0. 用 `bootstrap-tools.ps1` 自动检测构建/打包所需工具，缺的从官网下载安装（已装的跳过）；
 1. 用 `apply-zh.ps1` 把本仓库的汉化资源（设置页语言选择框、`assets/`、`snippets/`、`patches/`）幂等注入 Ladybird 源码树；
 2. 用 `vswhere` 定位 VS，进入 `vcvars64` 环境；
 3. `apply_build_fixes.py` 把本仓库固化的 7 个 **overlay ports**（harfbuzz / qtbase / pthreads / openssl / skia / icu / ffmpeg 的 Windows 修复）合并进源码树，并向 vcpkg 工具链注入 SDK / MT / INCLUDE / LIBPATH 修复——**全部自动探测本机环境，无硬编码路径，且幂等**；
@@ -148,7 +160,7 @@ powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.
 
 - Windows 原生构建在上游仍是 **experimental**，官方主推 WSL2。本仓库已固化本机能跑通所需的全部 port 修复；不同机器（VS / SDK 版本差异）仍可能遇到新的上游编译问题，脚本会在锚点缺失时明确告警，而不是静默失败。
 - 环境变量注入补丁定位在 vcpkg 工具链脚本上；若上游 vcpkg 大改这些文件，`apply_build_fixes.py` 会报"已打补丁"或跳过，需人工核对。
-- 仅汉化 `about:settings` 设置页，不含 Qt 原生界面层与其他 about 页面。
+- 汉化覆盖 `about:settings` 设置页与 Qt 原生菜单；其他 about 页面（历史 / 下载 / 书签等）仍为英文。Qt 菜单中文为编译期补丁替换，固定中文，不随设置页语言切换。
 
 ---
 
