@@ -6,6 +6,8 @@
 
 > 本项目的原生 Windows 构建由 [WorkBuddy](https://www.workbuddy.cn) 协助完成。
 
+> **仅在 Windows 11 专业工作站版测试可用，其它 Windows 版本暂未测试。**
+
 > 设计原则：上游 C++ / HTML 源码**保留英文原文**，简体中文只作为**数据**存在（`assets/QtI18n.h`、`assets/locales/zh-CN.js`），由 `apply-zh.ps1` 通过补丁 / 注入写入。因此界面可以在运行时中 ↔ 英互切。
 
 ---

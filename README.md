@@ -6,6 +6,8 @@ English | [简体中文](README.zh-CN.md)
 
 > The native Windows build was created with the help of [WorkBuddy](https://www.workbuddy.cn).
 
+> **Tested on Windows 11 Pro for Workstations only.** Other Windows versions have not been tested.
+
 ---
 
 ## Simple localization (incomplete)
