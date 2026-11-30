@@ -167,7 +167,7 @@ def patch_vcpkg_cmake(vcpkg, sdk_ver, sdk_root_short, sdk_ver_short, msvc_short)
         lib_parts.insert(0, f"/LIBPATH:{msvc_short}/lib/x64")
     lib_flags = " ".join(lib_parts)
 
-    hdr = f'''{VCMAKE_MARKER} - added by wuya51/ladybird windows bootstrap.
+    hdr = f'''{VCMAKE_MARKER} - added by wuya51/LarkWin windows bootstrap.
 set(CMAKE_SYSTEM_VERSION "{sdk_ver}" CACHE STRING "Windows SDK version" FORCE)
 set(ENV{{WindowsSDKVersion}} "{sdk_ver}\\\\")
 set(ENV{{WindowsSdkDir}} "{sdk_root_short}/")

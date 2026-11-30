@@ -1,8 +1,8 @@
-# Ladybird Windows 原生构建版（MSI / EXE）
+# LarkWin — Ladybird 的 Windows 原生构建（非官方）
 
 [English](README.md) | 简体中文
 
-官方目前只发布 macOS / Linux 版本，本仓库提供 [Ladybird Browser](https://github.com/LadybirdBrowser/ladybird) 的 **Windows 原生构建**：一条**可复现**的流水线，自动准备构建环境 → 编译 → 打包成**精简**的 MSI / EXE 安装包（可自定义安装路径）。界面附带简单汉化（不完整），默认英文。
+**LarkWin** 是 [Ladybird Browser](https://github.com/LadybirdBrowser/ladybird) 的 **Windows 原生构建**，为**非官方**项目，与 Ladybird Browser Initiative 无关。官方目前只发布 macOS / Linux 版本；本仓库提供一条**可复现**的流水线，自动准备构建环境 → 编译 → 打包成**精简**的 MSI / EXE 安装包（可自定义安装路径）。界面附带简单汉化（不完整），默认英文。
 
 > 本项目的原生 Windows 构建由 [WorkBuddy](https://www.workbuddy.cn) 协助完成。
 
@@ -26,7 +26,7 @@
 ## 目录结构
 
 ```
-ladybird-zh/                       ← 本仓库（Windows 汉化 + 构建 + 打包）
+LarkWin/                       ← 本仓库（Windows 汉化 + 构建 + 打包）
 ├── README.md
 ├── overlay-manifest.json           ← 唯一数据源：上游基线 commit + 补丁清单 + 锚点规则 + 资源映射
 ├── LICENSE                        ← BSD-2-Clause（与 Ladybird 一致）
@@ -65,7 +65,7 @@ ladybird-zh/                       ← 本仓库（Windows 汉化 + 构建 + 打
 
 ## 路径一：直接下载安装包（绝大多数人）
 
-到 [GitHub Releases](https://github.com/wuya51/ladybird/releases/tag/v1.0.0) 下载：
+到 [GitHub Releases](https://github.com/wuya51/LarkWin/releases/tag/v1.0.0) 下载：
 
 - `Ladybird-1.0.0-x64-setup.exe`（NSIS，安装向导默认 English，可选 简体中文）
 - `Ladybird-1.0.0-x64.msi`（WiX，英文向导，支持自定义路径）
@@ -90,7 +90,7 @@ ladybird-zh/                       ← 本仓库（Windows 汉化 + 构建 + 打
 ```powershell
 git clone https://github.com/LadybirdBrowser/ladybird.git repo
 git -C repo checkout 830fbef69775299be78de87a2fe9dc99faed0442
-git clone https://github.com/wuya51/ladybird.git ladybird-zh
+git clone https://github.com/wuya51/LarkWin.git LarkWin
 ```
 
 > 第二行的 commit 来自 `overlay-manifest.json` 的 `upstream.base_commit`，是本套补丁最后一次验证通过的上游版本，**checkout 到它可保证 100% 复现**。直接拉最新上游可能套不上补丁——想跟进新版本请走下面的[月度流程](#跟随上游更新月度流程)，体检报告会告诉你要改哪几处。
@@ -100,13 +100,13 @@ git clone https://github.com/wuya51/ladybird.git ladybird-zh
 ```
 你的工作目录/
 ├── repo/            ← 官方源码（保持干净）
-└── ladybird-zh/     ← 本仓库
+└── LarkWin/     ← 本仓库
 ```
 
 ### 2. 一键构建 + 打包
 
 ```powershell
-cd ladybird-zh
+cd LarkWin
 powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.0
 ```
 

@@ -1,8 +1,8 @@
-# Ladybird for Windows (Native Build)
+# LarkWin
 
 English | [简体中文](README.zh-CN.md)
 
-Upstream [Ladybird Browser](https://github.com/LadybirdBrowser/ladybird) ships builds for macOS and Linux only. This repository provides a **native Windows x64 build** and a reproducible pipeline that prepares the toolchain, compiles, and produces slim MSI / EXE installers with a custom install path.
+**LarkWin** is an **unofficial** native Windows build of the Ladybird browser — not affiliated with or endorsed by the Ladybird Browser Initiative. Upstream [Ladybird Browser](https://github.com/LadybirdBrowser/ladybird) ships builds for macOS and Linux only; this repository provides a **native Windows x64 build** and a reproducible pipeline that prepares the toolchain, compiles, and produces slim MSI / EXE installers with a custom install path.
 
 > The native Windows build was created with the help of [WorkBuddy](https://www.workbuddy.cn).
 
@@ -26,7 +26,7 @@ Upstream C++ / HTML sources stay in English; Simplified Chinese exists only as d
 
 ## Download
 
-[GitHub Releases](https://github.com/wuya51/ladybird/releases/tag/v1.0.0):
+[GitHub Releases](https://github.com/wuya51/LarkWin/releases/tag/v1.0.0):
 
 - `Ladybird-1.0.0-x64-setup.exe` — NSIS, language page, custom path
 - `Ladybird-1.0.0-x64.msi` — WiX, English wizard, custom path
@@ -40,8 +40,8 @@ The installer removes any previous version before installing, bundles the VC++ r
 ```powershell
 git clone https://github.com/LadybirdBrowser/ladybird.git repo
 git -C repo checkout 830fbef69775299be78de87a2fe9dc99faed0442
-git clone https://github.com/wuya51/ladybird.git ladybird-zh
-cd ladybird-zh
+git clone https://github.com/wuya51/LarkWin.git LarkWin
+cd LarkWin
 powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.0
 ```
 

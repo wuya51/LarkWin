@@ -12,7 +12,7 @@ so anyone cloning the repo can reproduce the package.
 
 Usage:
   python add-pe-resources.py --bin <payload\\bin> --icon <ladybird.ico> \
-      --version 1.0.0 --zh-author wuya51 --url https://github.com/wuya51/ladybird
+      --version 1.0.0 --zh-author wuya51 --url https://github.com/wuya51/LarkWin
 """
 
 import argparse
@@ -207,7 +207,7 @@ def main():
     ap.add_argument("--icon", required=True, help=".ico file to embed")
     ap.add_argument("--version", required=True)
     ap.add_argument("--zh-author", default="wuya51")
-    ap.add_argument("--url", default="https://github.com/wuya51/ladybird")
+    ap.add_argument("--url", default="https://github.com/wuya51/LarkWin")
     ap.add_argument("--company", default="Ladybird Browser Initiative")
     ap.add_argument("--product", default="Ladybird Browser")
     ap.add_argument("--file-description", default="Ladybird Browser - Windows 简体中文汉化版")

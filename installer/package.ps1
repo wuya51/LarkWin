@@ -208,7 +208,7 @@ if ((Test-Path $addResources) -and (Test-Path $appIcon) -and $pythonExe) {
         --icon $appIcon `
         --version $Version `
         --zh-author "wuya51" `
-        --url "https://github.com/wuya51/ladybird"
+        --url "https://github.com/wuya51/LarkWin"
     if ($LASTEXITCODE -ne 0) { Die "add-pe-resources failed" }
     # UpdateResource rewrites the PE header; re-assert the GUI subsystem.
     if (Test-Path $fixSubsystem) { & $fixSubsystem -BinDir (Join-Path $payload "bin") }

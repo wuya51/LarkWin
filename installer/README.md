@@ -1,4 +1,4 @@
-# Ladybird Windows 安装包（支持自定义安装路径）
+# LarkWin Windows 安装包（支持自定义安装路径）
 
 本目录提供两套 Windows 安装包脚本，**都支持默认安装目录 + 安装时自定义路径**：
 
