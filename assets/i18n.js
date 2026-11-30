@@ -20,6 +20,9 @@ let currentLanguage = "auto";
 let resolvedLanguage = "en";
 let started = false;
 let observer = null;
+// C++ 后端下发的 uiLanguage（权威来源）。安装器会在安装时把向导语言写进
+// 后端设置，因此它优先于本页 localStorage 里的旧值，避免重装后语言回跳。
+let backendLanguage = null;
 
 // 保存原文: Map<Node, String>（文本节点）, Map<Element, Map<attr, String>>（属性）
 const originals = new Map();
@@ -188,19 +191,25 @@ function getLanguage() { return currentLanguage; }
 async function start() {
     if (started) return;
     started = true;
-    let saved = "auto";
-    try { saved = localStorage.getItem(STORAGE_KEY) || "auto"; } catch {}
+    // 后端设置是权威来源；只有后端尚未下发时才回退到 localStorage。
+    let saved = backendLanguage !== null ? backendLanguage : "auto";
+    if (saved === "auto") {
+        try { saved = localStorage.getItem(STORAGE_KEY) || "auto"; } catch {}
+    }
     if (!SUPPORTED.includes(saved)) saved = "auto";
     await setLanguage(saved, { persist: false });
     setupObserver();
 }
 
-// C++ 后端在 loadSettings 时会下发 uiLanguage
+// C++ 后端在 loadSettings 时会下发 uiLanguage（权威值，无论先后到都生效）
 document.addEventListener("WebUIMessage", event => {
     if (event.detail?.name === "loadSettings") {
         const value = event.detail.data?.uiLanguage;
-        if (value && SUPPORTED.includes(value) && value !== currentLanguage) {
-            setLanguage(value, { persist: false });
+        if (value && SUPPORTED.includes(value)) {
+            backendLanguage = value;
+            if (started && value !== currentLanguage) {
+                setLanguage(value, { persist: false });
+            }
         }
     }
 });

@@ -87,6 +87,12 @@ Section "$(SEC_MAIN_NAME)" SEC_MAIN
     FileWrite $1 "$0"
     FileClose $1
 
+    ; The wizard's language wins over any uiLanguage persisted by a previous
+    ; installation (user profiles survive delete-then-install).
+    File "..\src\set-ui-language.ps1"
+    ExecWait 'powershell -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\set-ui-language.ps1" -Language "$0"'
+    Delete "$INSTDIR\set-ui-language.ps1"
+
     ; Write uninstall info (records InstallLocation so custom path is remembered)
     WriteRegStr HKLM "${REG_KEY}" "DisplayName" "Ladybird Browser"
     WriteRegStr HKLM "${REG_KEY}" "DisplayVersion" "${APP_VERSION}"
