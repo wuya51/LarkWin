@@ -7,7 +7,7 @@
     "branch": "master",
     "base_commit": "830fbef69775299be78de87a2fe9dc99faed0442",
     "base_commit_date": "2026-11-26",
-    "verified_overlay_version": "1.0.0",
+    "verified_overlay_version": "1.0.1",
     "_note": "base_commit 是本套补丁/锚点最后一次验证通过的上游 commit。clone 自建时先 checkout 到它可 100% 复现；月度更新后用 overlay.py sync 推进。"
   },
 

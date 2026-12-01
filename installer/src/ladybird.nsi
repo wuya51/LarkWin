@@ -12,7 +12,7 @@
 ; ---------------- Metadata ----------------
 Name "Ladybird Browser"
 !ifndef APP_VERSION
-  !define APP_VERSION "1.0.0"
+  !define APP_VERSION "1.0.1"
 !endif
 !define APP_NAME "Ladybird"
 !define APP_EXE "Ladybird.exe"
@@ -92,6 +92,12 @@ Section "$(SEC_MAIN_NAME)" SEC_MAIN
     File "..\src\set-ui-language.ps1"
     ExecWait 'powershell -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\set-ui-language.ps1" -Language "$0"'
     Delete "$INSTDIR\set-ui-language.ps1"
+
+    ; Fit the first browser window to the target screen (upstream defaults to
+    ; 1200x900 without clamping, which overflows scaled displays).
+    File "..\src\set-window-size.ps1"
+    ExecWait 'powershell -NoProfile -ExecutionPolicy Bypass -File "$INSTDIR\set-window-size.ps1"'
+    Delete "$INSTDIR\set-window-size.ps1"
 
     ; Write uninstall info (records InstallLocation so custom path is remembered)
     WriteRegStr HKLM "${REG_KEY}" "DisplayName" "Ladybird Browser"

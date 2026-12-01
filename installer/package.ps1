@@ -3,10 +3,10 @@
 # (no PDB debug symbols, no static libs, no build tools) to keep size small.
 #
 # Usage (all paths are auto-detected from this script's location):
-#   powershell -ExecutionPolicy Bypass -File .\installer\package.ps1 -Version 1.0.0
+#   powershell -ExecutionPolicy Bypass -File .\installer\package.ps1 -Version 1.0.1
 #   # optional overrides: -BuildDir <repo>\Build\release\bin -VcpkgBin <...> -VcpkgQtPlugins <...>
 param(
-    [string]$Version = "1.0.0",
+    [string]$Version = "1.0.1",
     [string]$BuildDir = (Join-Path $PSScriptRoot "..\..\repo\Build\release\bin"),
     [string]$VcpkgBin = "",
     [string]$VcpkgQtPlugins = "",
@@ -220,6 +220,16 @@ if ((Test-Path $addResources) -and (Test-Path $appIcon) -and $pythonExe) {
 #     with the language the user picked; the MSI ships it as-is (en).
 #     The browser only consults it while its own uiLanguage is still "auto".
 Set-Content -LiteralPath (Join-Path $payload "bin\ui-language.conf") -Value "en" -Encoding ASCII
+
+# 2g. Window-fit helper for the MSI. NSIS runs the same script from ..\src;
+#     the MSI carries it in bin\ and invokes it via a CustomAction so both
+#     installers clamp the first window to the target screen.
+$windowScript = Join-Path $PSScriptRoot "src\set-window-size.ps1"
+if (Test-Path $windowScript) {
+    Copy-Item -LiteralPath $windowScript -Destination (Join-Path $payload "bin\set-window-size.ps1") -Force
+} else {
+    Say "WARNING: set-window-size.ps1 missing; MSI will not clamp the first window"
+}
 
 $payloadMB = [math]::Round((Get-ChildItem $payload -Recurse -File | Measure-Object Length -Sum).Sum / 1MB, 1)
 Say "Runtime-only payload ready: $payloadMB MB"

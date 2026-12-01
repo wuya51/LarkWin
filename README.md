@@ -28,10 +28,10 @@ Upstream C++ / HTML sources stay in English; Simplified Chinese exists only as d
 
 ## Download
 
-[GitHub Releases](https://github.com/wuya51/LarkWin/releases/tag/v1.0.0):
+[GitHub Releases](https://github.com/wuya51/LarkWin/releases/tag/v1.0.1):
 
-- `Ladybird-1.0.0-x64-setup.exe` — NSIS, language page, custom path
-- `Ladybird-1.0.0-x64.msi` — WiX, English wizard, custom path
+- `Ladybird-1.0.1-x64-setup.exe` — NSIS, language page, custom path
+- `Ladybird-1.0.1-x64.msi` — WiX, English wizard, custom path
 
 The installer removes any previous version before installing, bundles the VC++ runtime (default selected), and needs no build toolchain. Ladybird Browser is developed by the Ladybird Browser Initiative; `wuya51` only builds the native Windows version, with a simple, incomplete Chinese localization.
 
@@ -44,7 +44,7 @@ git clone https://github.com/LadybirdBrowser/ladybird.git repo
 git -C repo checkout 830fbef69775299be78de87a2fe9dc99faed0442
 git clone https://github.com/wuya51/LarkWin.git LarkWin
 cd LarkWin
-powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.0
+powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.1
 ```
 
 The pinned commit comes from `overlay-manifest.json` → `upstream.base_commit` and guarantees a reproducible build. The script auto-detects and installs missing tools (MSVC, Windows SDK, LLVM, CMake, Ninja, Python, Git, WiX, NSIS). Paths are drive-independent; use `-RepoDir` for a different source location. `-SkipBuild` only repackages.

@@ -67,10 +67,10 @@ LarkWin/                       ← 本仓库（Windows 汉化 + 构建 + 打包�
 
 ## 路径一：直接下载安装包（绝大多数人）
 
-到 [GitHub Releases](https://github.com/wuya51/LarkWin/releases/tag/v1.0.0) 下载：
+到 [GitHub Releases](https://github.com/wuya51/LarkWin/releases/tag/v1.0.1) 下载：
 
-- `Ladybird-1.0.0-x64-setup.exe`（NSIS，安装向导默认 English，可选 简体中文）
-- `Ladybird-1.0.0-x64.msi`（WiX，英文向导，支持自定义路径）
+- `Ladybird-1.0.1-x64-setup.exe`（NSIS，安装向导默认 English，可选 简体中文）
+- `Ladybird-1.0.1-x64.msi`（WiX，英文向导，支持自定义路径）
 
 安装步骤：
 
@@ -109,14 +109,14 @@ git clone https://github.com/wuya51/LarkWin.git LarkWin
 
 ```powershell
 cd LarkWin
-powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.0
+powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.1
 ```
 
 脚本默认使用同级的 `..\repo` 作为 Ladybird 源码目录；源码在别处用 `-RepoDir` 指定即可（**任意盘符都行，没有写死 E 盘**）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 `
-  -RepoDir D:\ladybird-official -Version 1.0.0
+  -RepoDir D:\ladybird-official -Version 1.0.1
 ```
 
 输出在 `installer\out\`，即上面两个安装包。

@@ -70,6 +70,19 @@
     <UIRef Id="WixUI_ErrorProgressText" />
     <WixVariable Id="WixUILicenseRtf" Value="..\assets\LICENSE.rtf" />
 
+    <!-- Fit the first browser window to the target screen. Upstream defaults
+         to 1200x900 without clamping, which overflows scaled displays. The
+         helper is harvested into bin\ from the payload. Immediate execution
+         runs as the installing user so %APPDATA% resolves to their profile. -->
+    <CustomAction Id="FitWindowToScreen"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="powershell.exe -NoProfile -ExecutionPolicy Bypass -File &quot;[INSTALLFOLDER]bin\set-window-size.ps1&quot;"
+                  Execute="immediate"
+                  Return="ignore" />
+    <InstallExecuteSequence>
+      <Custom Action="FitWindowToScreen" After="InstallFiles">NOT REMOVE</Custom>
+    </InstallExecuteSequence>
+
     <!-- Installer language -> browser first-run UI language (English for the MSI). -->
     <DirectoryRef Id="INSTALLFOLDER">
       <Component Id="InstallerUILanguage" Guid="{33333333-3333-3333-3333-333333333333}">
