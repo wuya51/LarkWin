@@ -67,10 +67,10 @@ LarkWin/                       ← 本仓库（Windows 汉化 + 构建 + 打包�
 
 ## 路径一：直接下载安装包（绝大多数人）
 
-到 [GitHub Releases](https://github.com/wuya51/LarkWin/releases/tag/v1.0.1) 下载：
+到 [GitHub Releases](https://github.com/wuya51/LarkWin/releases/tag/v1.0.2) 下载：
 
-- `Ladybird-1.0.1-x64-setup.exe`（NSIS，安装向导默认 English，可选 简体中文）
-- `Ladybird-1.0.1-x64.msi`（WiX，英文向导，支持自定义路径）
+- `Ladybird-1.0.2-x64-setup.exe`（NSIS，安装向导默认 English，可选 简体中文）
+- `Ladybird-1.0.2-x64.msi`（WiX，英文向导，支持自定义路径）
 
 安装步骤：
 
@@ -109,14 +109,14 @@ git clone https://github.com/wuya51/LarkWin.git LarkWin
 
 ```powershell
 cd LarkWin
-powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.1
+powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.2
 ```
 
 脚本默认使用同级的 `..\repo` 作为 Ladybird 源码目录；源码在别处用 `-RepoDir` 指定即可（**任意盘符都行，没有写死 E 盘**）：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 `
-  -RepoDir D:\ladybird-official -Version 1.0.1
+  -RepoDir D:\ladybird-official -Version 1.0.2
 ```
 
 输出在 `installer\out\`，即上面两个安装包。
@@ -231,7 +231,7 @@ powershell -ExecutionPolicy Bypass -File .\windows\check-upstream.ps1 -Action ve
 python .\windows\overlay.py sync --target HEAD
 
 # 6. 重新构建 + 打包
-powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.1
+powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.2
 ```
 
 ### 其它常用命令
@@ -259,6 +259,7 @@ git -C repo checkout 830fbef69775299be78de87a2fe9dc99faed0442
 
 ## 已知限制
 
+- **安全**：这是 alpha 阶段的非官方 Windows 构建，**没有进程沙箱**（上游只实现了 Linux / macOS 的沙箱）。请勿用于网银、邮箱等敏感账号；建议在 Windows 虚拟机里测试，不要当作日常浏览器。
 - Windows 原生构建在上游仍是 **experimental**，官方主推 WSL2。本仓库已固化本机能跑通所需的全部 port 修复；不同机器（VS / SDK 版本差异）仍可能遇到新的上游编译问题。
 - 汉化覆盖设置页（含「关于本版本」页）、Qt 原生菜单与会话恢复卡片；其他 about 页面（历史 / 下载 / 书签等）仍为英文。所有**已汉化**界面都会跟随语言切换，未汉化的页面保持英文。
 - MSI 由 Windows Installer 决定向导语言，固定为英文；EXE 安装向导默认 English，可选 简体中文。两者安装后的浏览器都内置双语、可随时切换。

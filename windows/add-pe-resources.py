@@ -12,7 +12,7 @@ so anyone cloning the repo can reproduce the package.
 
 Usage:
   python add-pe-resources.py --bin <payload\\bin> --icon <ladybird.ico> \
-      --version 1.0.1 --zh-author wuya51 --url https://github.com/wuya51/LarkWin
+      --version 1.0.2 --zh-author wuya51 --url https://github.com/wuya51/LarkWin
 """
 
 import argparse

@@ -6,4 +6,5 @@
   <String Id="FeatureBrowserDesc">The browser, resources and Qt plugins. The interface language can be switched in Settings.</String>
   <String Id="FeatureVcTitle">Microsoft Visual C++ 2015-2022 Runtime (x64)</String>
   <String Id="FeatureVcDesc">Runtime libraries required to start Ladybird. Greyed out when already installed.</String>
+  <String Id="InstallFinishDlgRunLabel">Run Ladybird</String>
 </WixLocalization>

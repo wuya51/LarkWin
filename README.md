@@ -28,10 +28,10 @@ Upstream C++ / HTML sources stay in English; Simplified Chinese exists only as d
 
 ## Download
 
-[GitHub Releases](https://github.com/wuya51/LarkWin/releases/tag/v1.0.1):
+[GitHub Releases](https://github.com/wuya51/LarkWin/releases/tag/v1.0.2):
 
-- `Ladybird-1.0.1-x64-setup.exe` — NSIS, language page, custom path
-- `Ladybird-1.0.1-x64.msi` — WiX, English wizard, custom path
+- `Ladybird-1.0.2-x64-setup.exe` — NSIS, language page, custom path
+- `Ladybird-1.0.2-x64.msi` — WiX, English wizard, custom path
 
 The installer removes any previous version before installing, bundles the VC++ runtime (default selected), and needs no build toolchain. Ladybird Browser is developed by the Ladybird Browser Initiative; `wuya51` only builds the native Windows version, with a simple, incomplete Chinese localization.
 
@@ -44,7 +44,7 @@ git clone https://github.com/LadybirdBrowser/ladybird.git repo
 git -C repo checkout 830fbef69775299be78de87a2fe9dc99faed0442
 git clone https://github.com/wuya51/LarkWin.git LarkWin
 cd LarkWin
-powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.1
+powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.2
 ```
 
 The pinned commit comes from `overlay-manifest.json` → `upstream.base_commit` and guarantees a reproducible build. The script auto-detects and installs missing tools (MSVC, Windows SDK, LLVM, CMake, Ninja, Python, Git, WiX, NSIS). Paths are drive-independent; use `-RepoDir` for a different source location. `-SkipBuild` only repackages.
@@ -63,7 +63,7 @@ powershell -ExecutionPolicy Bypass -File .\windows\check-upstream.ps1 -Fetch -Sh
 powershell -ExecutionPolicy Bypass -File .\apply-zh.ps1 -Repo ..\repo
 powershell -ExecutionPolicy Bypass -File .\windows\check-upstream.ps1 -Action verify
 python .\windows\overlay.py sync --target HEAD
-powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.1
+powershell -ExecutionPolicy Bypass -File .\windows\build-windows.ps1 -Version 1.0.2
 ```
 
 The report grades each touchpoint `SAFE / PATCH_OK / REVIEW / ANCHOR_MISSING`. It does not promise zero changes on a major upstream refactor — it narrows the work down to the few affected spots and leaves everything else untouched.
@@ -72,6 +72,7 @@ The report grades each touchpoint `SAFE / PATCH_OK / REVIEW / ANCHOR_MISSING`. I
 
 ## Known limitations
 
+- **Security:** this is an alpha, unofficial Windows build with **no process sandboxing** (upstream only implements sandboxes for Linux and macOS). Do not use it for banking, email, or other sensitive accounts. We recommend testing it in a Windows virtual machine rather than using it as your daily browser.
 - Windows is still an **experimental** upstream target; official builds are macOS / Linux. Port fixes for this machine are pinned, but a different VS / SDK version may hit new compile issues.
 - Localization covers the settings pages (including "About this build"), Qt menus and the session restore card. Other about pages (history, downloads, bookmarks) stay English.
 - No browser extension API — see upstream issue [#477](https://github.com/LadybirdBrowser/ladybird/issues/477).

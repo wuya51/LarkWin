@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Wix xmlns="http://schemas.microsoft.com/wix/2006/wi">
+  <!-- Override WixUI's standard Finish dialog to add a "Run Ladybird" checkbox.
+       Launch goes through explorer.exe so the browser starts unelevated even
+       though the MSI runs per-machine. Same Id as the library dialog = override. -->
+  <Fragment>
+    <UI>
+      <Dialog Id="Finish" Width="370" Height="270" Title="!(loc.InstallFinishDlg_Title)">
+        <Control Id="BannerBitmap" Type="Bitmap" X="0" Y="0" Width="370" Height="44"
+                 TabSkip="no" Text="!(loc.InstallFinishDlgBannerBitmap)" />
+        <Control Id="Line" Type="Line" X="0" Y="44" Width="370" Height="0" />
+        <Control Id="Title" Type="Text" X="15" Y="55" Width="330" Height="15"
+                 Transparent="yes" NoPrefix="yes" Text="!(loc.InstallFinishDlgTitle)" />
+        <Control Id="Description" Type="Text" X="25" Y="73" Width="330" Height="30"
+                 Transparent="yes" NoPrefix="yes" Text="!(loc.InstallFinishDlgDescription)" />
+        <Control Id="RunCheckBox" Type="CheckBox" X="25" Y="115" Width="300" Height="12"
+                 Property="LAUNCH_LADYBIRD" CheckBoxValue="1"
+                 Text="!(loc.InstallFinishDlgRunLabel)" />
+        <Control Id="BottomLine" Type="Line" X="0" Y="234" Width="370" Height="0" />
+        <Control Id="Finish" Type="PushButton" X="236" Y="243" Width="56" Height="17"
+                 Default="yes" Cancel="yes" Text="!(loc.WixUIFinish)">
+          <Publish Event="DoAction" Value="LaunchLadybird">LAUNCH_LADYBIRD = 1</Publish>
+          <Publish Event="EndDialog" Value="Return">1</Publish>
+        </Control>
+        <Control Id="Back" Type="PushButton" X="180" Y="243" Width="56" Height="17"
+                 Text="!(loc.WixUIBack)" Disabled="yes" />
+      </Dialog>
+    </UI>
+
+    <CustomAction Id="LaunchLadybird"
+                  Directory="INSTALLFOLDER"
+                  ExeCommand="explorer.exe &quot;[INSTALLFOLDER]bin\Ladybird.exe&quot;"
+                  Execute="immediate"
+                  Return="ignore" />
+  </Fragment>
+</Wix>

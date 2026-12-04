@@ -16,7 +16,7 @@
   relative to this script.
 
 .PARAMETER Version
-  Installer version string. Default 1.0.1.
+  Installer version string. Default 1.0.2.
 
 .PARAMETER SkipBuild
   Skip compilation and only (re)package from an existing build output.
@@ -26,7 +26,7 @@
 #>
 param(
     [string]$RepoDir = "",
-    [string]$Version = "1.0.1",
+    [string]$Version = "1.0.2",
     [switch]$SkipBuild,
     [int]$Jobs = 8
 )

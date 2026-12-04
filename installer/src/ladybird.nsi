@@ -12,7 +12,7 @@
 ; ---------------- Metadata ----------------
 Name "Ladybird Browser"
 !ifndef APP_VERSION
-  !define APP_VERSION "1.0.1"
+  !define APP_VERSION "1.0.2"
 !endif
 !define APP_NAME "Ladybird"
 !define APP_EXE "Ladybird.exe"
@@ -38,6 +38,15 @@ SetCompressor /SOLID lzma
 ; previous Chinese choice can never silently override it.
 !define MUI_LANGDLL_ALLLANGUAGES
 
+; Finish page offers to launch the browser right after setup.
+; Launch via explorer.exe so Ladybird runs unelevated even though this
+; installer itself is elevated (RequestExecutionLevel admin) — running a
+; browser as Administrator would defeat its process isolation.
+!define MUI_FINISHPAGE_RUN "$WINDIR\explorer.exe"
+!define MUI_FINISHPAGE_RUN_PARAMETERS "$\"$INSTDIR\bin\${APP_EXE}$\""
+; MUI checks this box by default; only MUI_FINISHPAGE_RUN_NOTCHECKED would uncheck it.
+!define MUI_FINISHPAGE_RUN_TEXT "$(FINISH_RUN_TEXT)"
+
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_LICENSE "..\assets\LICENSE.txt"
 !insertmacro MUI_PAGE_DIRECTORY      ; <-- custom install path page
@@ -62,6 +71,8 @@ LangString DESC_MAIN ${LANG_ZH} "浏览器主程序、资源文件与 Qt 插件�
 LangString DESC_MAIN ${LANG_EN} "Ladybird browser, resources and Qt plugins. The UI language can be switched in Settings later."
 LangString DESC_VC ${LANG_ZH} "Ladybird 启动所需的 C++ 运行库。全新系统请保持勾选；已安装时本项会灰色锁定。"
 LangString DESC_VC ${LANG_EN} "Required C++ runtime libraries. Keep selected on a clean Windows installation. Greyed out when already installed."
+LangString FINISH_RUN_TEXT ${LANG_ZH} "运行 Ladybird"
+LangString FINISH_RUN_TEXT ${LANG_EN} "Run Ladybird"
 
 ; ---------------- Install ----------------
 Section "$(SEC_MAIN_NAME)" SEC_MAIN

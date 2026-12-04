@@ -30,14 +30,14 @@ installer/
 ## Packaging (after a successful build)
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\package.ps1 -Version 1.0.1
+powershell -ExecutionPolicy Bypass -File .\package.ps1 -Version 1.0.2
 ```
 
 All paths are derived from the script location (the Ladybird source defaults to `..\repo` next to this directory; the vcpkg directory is inferred from `BuildDir`). Override them only if the source lives elsewhere:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\package.ps1 `
-  -Version 1.0.1 `
+  -Version 1.0.2 `
   -BuildDir "D:\ladybird-official\Build\release\bin"
 ```
 
@@ -61,7 +61,7 @@ Finally it refreshes the WiX manifest with `heat` → builds the MSI → builds 
 
 Verified with a placeholder `Ladybird.exe` plus a DLL:
 
-- NSIS: `makensis.exe /DAPP_VERSION=1.0.1 ladybird.nsi` → EXE produced ✅
+- NSIS: `makensis.exe /DAPP_VERSION=1.0.2 ladybird.nsi` → EXE produced ✅
 - WiX: `candle` + `light -b payload -sice:ICE80 -ext WixUIExtension` → MSI produced ✅
 
 ## Build notes

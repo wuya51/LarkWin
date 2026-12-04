@@ -30,14 +30,14 @@ installer/
 ## 打包流程（构建成功后执行）
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\package.ps1 -Version 1.0.1
+powershell -ExecutionPolicy Bypass -File .\package.ps1 -Version 1.0.2
 ```
 
 所有路径都从脚本位置自动推导（Ladybird 源码默认在同级 `..\repo`，vcpkg 目录从 `BuildDir` 反推）。如果源码在别处，才需要显式覆盖：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\package.ps1 `
-  -Version 1.0.1 `
+  -Version 1.0.2 `
   -BuildDir "D:\ladybird-official\Build\release\bin"
 ```
 
@@ -60,7 +60,7 @@ powershell -ExecutionPolicy Bypass -File .\package.ps1 `
 ## 验证状态（占位文件测试）
 
 用占位 `Ladybird.exe` + DLL 验证过：
-- NSIS：`makensis.exe /DAPP_VERSION=1.0.1 ladybird.nsi` → 生成 EXE ✅
+- NSIS：`makensis.exe /DAPP_VERSION=1.0.2 ladybird.nsi` → 生成 EXE ✅
 - WiX：`candle` + `light -b payload -sice:ICE80 -ext WixUIExtension` → 生成 MSI ✅
 
 ## 构建状态

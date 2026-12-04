@@ -3,10 +3,10 @@
 # (no PDB debug symbols, no static libs, no build tools) to keep size small.
 #
 # Usage (all paths are auto-detected from this script's location):
-#   powershell -ExecutionPolicy Bypass -File .\installer\package.ps1 -Version 1.0.1
+#   powershell -ExecutionPolicy Bypass -File .\installer\package.ps1 -Version 1.0.2
 #   # optional overrides: -BuildDir <repo>\Build\release\bin -VcpkgBin <...> -VcpkgQtPlugins <...>
 param(
-    [string]$Version = "1.0.1",
+    [string]$Version = "1.0.2",
     [string]$BuildDir = (Join-Path $PSScriptRoot "..\..\repo\Build\release\bin"),
     [string]$VcpkgBin = "",
     [string]$VcpkgQtPlugins = "",
@@ -298,7 +298,7 @@ Set-Content -LiteralPath $vcrComponents -Value $vcrXml -Encoding UTF8
 Say "WiX components harvested (+ optional VC runtime feature -> bin\)"
 
 # 4. Build MSI
-& "$wix\candle.exe" @("-dAPP_VERSION=$Version","-out","$src\",(Join-Path $src 'ladybird.wxs'),(Join-Path $src 'payload-components.wxs'),(Join-Path $src 'vcruntime-components.wxs')) | Out-Null
+& "$wix\candle.exe" @("-dAPP_VERSION=$Version","-out","$src\",(Join-Path $src 'ladybird.wxs'),(Join-Path $src 'FinishDlg.wxs'),(Join-Path $src 'payload-components.wxs'),(Join-Path $src 'vcruntime-components.wxs')) | Out-Null
 if ($LASTEXITCODE -ne 0) { Die "candle failed" }
 # WiX ICE validation requires the Windows Installer service, which is unavailable
 # in sandboxed/CI environments (LGHT0217). Suppress all ICE actions; the MSI itself

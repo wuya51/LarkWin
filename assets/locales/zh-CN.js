@@ -233,7 +233,7 @@ export default {
     "Ladybird Browser Initiative (upstream open-source project)": "Ladybird Browser Initiative（上游开源项目）",
     "Native Windows build by": "原生 Windows 构建",
     "Build version": "版本",
-    "1.0.1 - Windows x64 native build": "1.0.1 · Windows x64 原生构建",
+    "1.0.2 - Windows x64 native build": "1.0.2 · Windows x64 原生构建",
     "Project repository": "项目地址",
     "Installer downloads": "安装包下载",
     "Notes": "说明",

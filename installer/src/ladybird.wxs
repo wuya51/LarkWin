@@ -66,6 +66,9 @@
     </Directory>
 
     <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <!-- Finish page: "Run Ladybird" is checked by default. The custom action
+         in FinishDlg.wxs only fires when this property is set. -->
+    <Property Id="LAUNCH_LADYBIRD" Value="1" />
     <UIRef Id="WixUI_FeatureTree" />
     <UIRef Id="WixUI_ErrorProgressText" />
     <WixVariable Id="WixUILicenseRtf" Value="..\assets\LICENSE.rtf" />
